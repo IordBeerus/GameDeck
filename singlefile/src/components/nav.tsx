@@ -324,12 +324,12 @@ export function Footer() {
           <span>Offline edition</span>
         </div>
         <p>
-          Every built-in game is open source and is shown with its license and a link to its source. Store text comes from each repository; screenshots were captured by GameDeck from the hosted builds or taken from the repository README. Games you add are saved in your browser and marked as added by you.
+          Every built-in game is open source and is shown with a link to its source. Store text comes from each repository; screenshots were captured by GameDeck from the hosted builds or taken from the repository README. Games you add are saved in your browser and marked as added by you.
         </p>
         <p>GameDeck is an independent project. It is not affiliated with, endorsed or sponsored by Valve Corporation. Steam and Valve are trademarks of Valve Corporation.</p>
         <p className="flex flex-wrap gap-x-4">
           <Link to="/about" className="hover:text-white">About this file</Link>
-          <Link to="/about?section=licenses" className="hover:text-white">Licenses</Link>
+          <Link to="/about?section=games" className="hover:text-white">Games in this file</Link>
           <Link to="/add" className="hover:text-white">Add a game</Link>
           <Link to="/settings" className="hover:text-white">Settings</Link>
         </p>

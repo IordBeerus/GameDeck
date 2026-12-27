@@ -4,7 +4,6 @@ import { db, schema } from "@/server/db";
 import type { Viewer } from "@/server/session";
 import { HttpError } from "@/server/session";
 import { invalidateCatalog } from "@/server/modules/catalog/cache";
-import { evaluateLicense, licenseName } from "@/server/modules/github/license";
 import { slugify } from "@/server/modules/metadata/build";
 import { notify } from "@/server/modules/notifications";
 import { refreshReviewSummary } from "@/server/modules/community";
@@ -12,12 +11,9 @@ import { enqueueJob } from "@/server/jobs/queue";
 
 export type ReadinessItem = { key: string; ok: boolean; label: string; detail?: string };
 
-export function publishReadiness(g: typeof schema.game.$inferSelect, r: typeof schema.repository.$inferSelect): ReadinessItem[] {
-  const license = r.licenseCheck;
+export function publishReadiness(g: typeof schema.game.$inferSelect, _r: typeof schema.repository.$inferSelect): ReadinessItem[] {
   const playable = g.adapter !== "none";
   return [
-    { key: "license", ok: !!license?.permitsRedistribution, label: "License permits hosting", detail: license ? `${license.spdx ?? "unknown"} — ${license.notes.join(" ")}` : "Not evaluated" },
-    { key: "licenseApproved", ok: g.licenseApproved, label: "License reviewed by an administrator" },
     { key: "attribution", ok: !!g.attribution, label: "Attribution recorded", detail: g.attribution },
     {
       key: "build",
@@ -107,21 +103,6 @@ export async function setGameStatus(admin: Viewer, gameId: string, status: "appr
   invalidateCatalog();
   if (status === "approved" || status === "rejected") await onGameReviewed(gameId, status, notes);
   return { status };
-}
-
-export async function approveLicense(gameId: string, approved: boolean, adminSpdx?: string | null) {
-  const g = await db.query.game.findFirst({ where: eq(schema.game.id, gameId), with: { repository: true } });
-  if (!g) throw new HttpError(404, "Game not found");
-  if (adminSpdx !== undefined) {
-    const check = evaluateLicense({ githubSpdx: g.repository.licenseSpdx, licenseText: g.repository.licenseText, adminSpdx: adminSpdx || null });
-    const final = adminSpdx ? check : evaluateLicense({ githubSpdx: g.repository.licenseSpdx, licenseText: g.repository.licenseText });
-    await db.update(schema.repository).set({ licenseCheck: final, licenseSpdx: final.spdx, licenseName: licenseName(final.spdx) }).where(eq(schema.repository.id, g.repositoryId));
-    if (approved && !final.permitsRedistribution) throw new HttpError(409, `${final.spdx ?? "This license"} does not permit hosting.`);
-  } else if (approved && !g.repository.licenseCheck?.permitsRedistribution) {
-    throw new HttpError(409, "The detected license does not permit hosting. Set the correct license first if detection was wrong.");
-  }
-  await db.update(schema.game).set({ licenseApproved: approved }).where(eq(schema.game.id, gameId));
-  return { ok: true };
 }
 
 export async function updateGameMetadata(

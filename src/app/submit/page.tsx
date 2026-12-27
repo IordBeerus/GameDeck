@@ -12,7 +12,7 @@ export default async function SubmitPage() {
     <PageContainer className="max-w-[1100px] pt-6">
       <h1 className="mb-1 text-[26px] text-white">Submit a game</h1>
       <p className="mb-5 max-w-2xl text-[14px] text-gd-muted">
-        Know an open-source HTML5 or retro homebrew game that belongs here? Send its GitHub repository. It goes through the same license and build checks as games GameDeck finds itself, and an administrator reviews it before it appears in the store.
+        Know an open-source HTML5, Unity WebGL or retro homebrew game that belongs here? Send its GitHub repository. It goes through the same build checks as games GameDeck finds itself, and an administrator reviews it before it appears in the store.
       </p>
       {viewer ? (
         <SubmitView />

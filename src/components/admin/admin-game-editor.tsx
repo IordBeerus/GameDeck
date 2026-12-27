@@ -19,7 +19,6 @@ type Repo = { fullName: string; htmlUrl: string; licenseSpdx: string | null; lic
 type Asset = { id: string; kind: string; url: string; attribution: string; origin: string; hidden: boolean; license: string | null };
 type Version = { id: string; version: string; buildStatus: string; error: string | null; installedAt: string | null; sizeBytes: number | null; fileCount: number | null; createdAt: string };
 
-const LICENSES = ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unlicense", "CC0-1.0", "CC-BY-4.0", "MPL-2.0", "GPL-2.0", "GPL-3.0", "LGPL-3.0", "AGPL-3.0", "WTFPL", "0BSD"];
 
 function Card({ title, children, actions }: { title: string; children: React.ReactNode; actions?: React.ReactNode }) {
   return (
@@ -35,7 +34,6 @@ export function AdminGameEditor({ game, repo, assets, versions, tags, genres, re
   const router = useRouter();
   const [notes, setNotes] = useState(game.reviewNotes ?? "");
   const [meta, setMeta] = useState({ title: game.title, shortDescription: game.shortDescription, developer: game.developer, featuredRank: game.featuredRank ? String(game.featuredRank) : "", genres: genres.join(", "), tags: tags.join(", "), controls: (game.controls?.items ?? []).map((c) => `${c.action} = ${c.keys}`).join("\n") });
-  const [spdx, setSpdx] = useState(repo.licenseCheck?.source === "admin" ? (repo.licenseSpdx ?? "") : "");
   const [launch, setLaunch] = useState(JSON.stringify(game.launchConfig ?? null, null, 2));
   const [adapter, setAdapter] = useState(game.adapter);
   const [art, setArt] = useState({ url: "", kind: "screenshot", attribution: `From the ${repo.fullName} repository` });
@@ -92,25 +90,6 @@ export function AdminGameEditor({ game, repo, assets, versions, tags, genres, re
       </Card>
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <Card title="License review">
-          <div className="space-y-2 text-[13px]">
-            <div>Detected: <b className="text-white">{repo.licenseSpdx ?? "none"}</b> <span className="text-gd-dim">(source: {repo.licenseCheck?.source ?? "—"})</span> · {repo.licenseCheck?.permitsRedistribution ? <span className="text-[#a4d007]">permits hosting</span> : <span className="text-[#ff8f6b]">does not permit hosting</span>}</div>
-            <ul className="list-disc pl-5 text-[12px] text-gd-muted">{repo.licenseCheck?.notes.map((n) => <li key={n}>{n}</li>)}</ul>
-            {repo.licenseText ? (
-              <details><summary className="cursor-pointer text-[12px] text-gd-link">License file (first 4,000 characters)</summary><pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap rounded-[2px] bg-black/40 p-2 text-[11px] text-gd-muted">{repo.licenseText}</pre></details>
-            ) : <p className="text-[12px] text-[#ff8f6b]">No license file found in the repository.</p>}
-            <p className="text-[12px] text-gd-dim">Also check that bundled art, music and fonts are covered (some projects license assets separately).</p>
-            <div className="flex flex-wrap items-end gap-2 pt-1">
-              <label className="text-[12px] text-gd-muted">Correct license (if detection is wrong)
-                <select value={spdx} onChange={(e) => setSpdx(e.target.value)} className="gd-input mt-1 w-[180px] py-1.5"><option value="">Use detected</option>{LICENSES.map((l) => <option key={l}>{l}</option>)}</select>
-              </label>
-              <button disabled={!!busy} onClick={() => call("lic", () => api(`/api/admin/games/${game.id}/license`, { body: { approved: true, spdx: spdx || null } }), "License approved")} className="gd-btn gd-btn-blue">Confirm license</button>
-              {game.licenseApproved && <button disabled={!!busy} onClick={() => call("lic", () => api(`/api/admin/games/${game.id}/license`, { body: { approved: false } }), "License approval revoked")} className="gd-btn gd-btn-dark">Revoke</button>}
-              {game.licenseApproved && <span className="text-[12px] text-[#a4d007]"><CheckCircle2 className="mr-1 inline h-4 w-4" />Approved</span>}
-            </div>
-          </div>
-        </Card>
-
         <Card title="Browser build" actions={<span className={cn("text-[12px]", game.launchStatus === "ok" ? "text-[#a4d007]" : game.launchStatus === "failed" ? "text-[#ff8f6b]" : "text-gd-muted")}>Launch: {game.launchStatus}{game.launchCheckedAt ? <> · <TimeAgo date={game.launchCheckedAt} /></> : ""}</span>}>
           {game.launchError && <p className="mb-2 rounded-[2px] bg-[#4a1d12]/60 px-2 py-1.5 text-[12px] text-[#ffc8b5]">{game.launchError}</p>}
           <div className="mb-3 flex flex-wrap gap-2">
@@ -122,7 +101,7 @@ export function AdminGameEditor({ game, repo, assets, versions, tags, genres, re
           <div className="grid gap-2 sm:grid-cols-[160px_1fr]">
             <label className="text-[12px] text-gd-muted">Adapter
               <select value={adapter} onChange={(e) => setAdapter(e.target.value)} className="gd-input mt-1 py-1.5">
-                <option value="html5-static">HTML5 static build</option><option value="nes-jsnes">NES (JSNES)</option><option value="gb-wasmboy">Game Boy (WasmBoy)</option><option value="none">No browser build</option>
+                <option value="html5-static">HTML5 static build</option><option value="unity-webgl">Unity WebGL export</option><option value="nes-jsnes">NES (JSNES)</option><option value="gb-wasmboy">Game Boy (WasmBoy)</option><option value="none">No browser build</option>
               </select>
             </label>
             <label className="text-[12px] text-gd-muted">Launch configuration (JSON)

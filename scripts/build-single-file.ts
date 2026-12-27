@@ -29,7 +29,7 @@ import sharp from "sharp";
 import { db, pool, schema } from "../src/server/db";
 import { buildsDir, capturesDir } from "../src/server/env";
 import { emulatorPage } from "../src/server/modules/launch/emulator-page";
-import { extOf as ext, mimeOf } from "../singlefile/src/mime";
+import { extOf as ext, mimeOf, unpackedMimeOf } from "../singlefile/src/mime";
 import { slugify } from "../src/server/modules/metadata/build";
 
 const run = promisify(execFile);
@@ -69,7 +69,7 @@ const FONT_EXT = ["woff2", "woff", "ttf", "otf", "eot", "svg"];
 const stemOf = (p: string) => (p.includes(".") ? p.slice(0, p.lastIndexOf(".")) : p);
 const baseOf = (p: string) => p.slice(p.lastIndexOf("/") + 1);
 
-type PackFile = { path: string; bytes: Buffer };
+type PackFile = { path: string; bytes: Buffer; mime?: string };
 type Package = { id: string; entry: string; files: PackFile[]; aliases: Record<string, string>; aliasPrefixes: [string, string][]; notes: string[] };
 
 async function walk(dir: string, rel = ""): Promise<{ path: string; size: number }[]> {
@@ -115,6 +115,17 @@ async function toMp3(file: string, kbps: number) {
 }
 
 /** Packs an installed HTML5 build: follows references from the start page and drops duplicates. */
+/** Unity WebGL exports are packed whole: their loader builds file names at runtime. Build/*.gz|br were unpacked at install. */
+async function packUnity(slug: string, buildDir: string, entry: string): Promise<Package> {
+  const files: PackFile[] = [];
+  for (const f of await walk(buildDir)) {
+    if (/(^|\/)\.git(\/|$)/.test(f.path)) continue;
+    const unpacked = /(^|\/)Build\/[^/]+\.(gz|br)$/i.test(f.path);
+    files.push({ path: f.path, bytes: await fs.readFile(path.join(buildDir, f.path)), ...(unpacked ? { mime: unpackedMimeOf(f.path) } : {}) });
+  }
+  return { id: slug, entry, files, aliases: {}, aliasPrefixes: [], notes: [] };
+}
+
 async function packHtml5(slug: string, buildDir: string, entry: string): Promise<Package> {
   const rule = RULES[slug] ?? {};
   const all = await walk(buildDir);
@@ -221,7 +232,7 @@ async function packHtml5(slug: string, buildDir: string, entry: string): Promise
 function encodePackage(pkg: Package) {
   let offset = 0;
   const index = pkg.files.map((f) => {
-    const row = [f.path, mimeOf(f.path), offset, f.bytes.length] as const;
+    const row = [f.path, f.mime ?? mimeOf(f.path), offset, f.bytes.length] as const;
     offset += f.bytes.length;
     return row;
   });
@@ -332,8 +343,8 @@ async function main() {
       unplayableReason = g.launchError ?? "This repository doesn't publish a playable build, so there is nothing to run here.";
     } else if (!installed) {
       unplayableReason = "The build wasn't installed when this file was made.";
-    } else if (g.adapter === "html5-static") {
-      const pkg = await packHtml5(slug, buildDir!, launch.entry ?? "index.html");
+    } else if (g.adapter === "html5-static" || g.adapter === "unity-webgl") {
+      const pkg = g.adapter === "unity-webgl" ? await packUnity(slug, buildDir!, launch.entry ?? "index.html") : await packHtml5(slug, buildDir!, launch.entry ?? "index.html");
       const base = (launch as { basePath?: string }).basePath;
       if (base) pkg.aliasPrefixes.push([base.replace(/^\/+/, ""), ""]);
       const enc = encodePackage(pkg);

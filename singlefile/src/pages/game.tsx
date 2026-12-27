@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, CodeXml, Download, FileText, Gamepad2, Keyboard, Monitor, MousePointer, Pencil, Smartphone, ThumbsDown, ThumbsUp, Trash2, Volume2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, CodeXml, Download, Gamepad2, Keyboard, Monitor, MousePointer, Pencil, Smartphone, ThumbsDown, ThumbsUp, Trash2, Volume2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { GameCard, LibraryButton, PlayButton, WishlistButton } from "../components/cards";
 import { BY_SLUG, facets, imageUrl, PLATFORM_LABEL, type Game } from "../data";
@@ -31,7 +31,6 @@ export function GamePage({ slug }: { slug: string }) {
 
 function GameDetail({ game }: { game: Game }) {
   const entry = useStore((s) => s.library[game.slug]);
-  const [licenseOpen, setLicenseOpen] = useState(false);
   const more = useMemo(() => related(game), [game]);
   const firstGenre = game.genres[0];
   const added = game.userAdded;
@@ -72,7 +71,7 @@ function GameDetail({ game }: { game: Game }) {
             <dt className="uppercase text-gd-dim">Developer</dt>
             <dd>{game.developerUrl ? <a href={game.developerUrl} target="_blank" rel="noopener noreferrer" className="gd-link">{game.developer}</a> : <span className="text-gd-link">{game.developer}</span>}</dd>
             <dt className="uppercase text-gd-dim">Platform</dt>
-            <dd className="flex items-center gap-1.5 text-gd-text"><PlatformBadge platform={game.platform} /> {game.kind === "retro" ? "Runs in a built-in emulator" : "Runs in your browser"}</dd>
+            <dd className="flex items-center gap-1.5 text-gd-text"><PlatformBadge platform={game.platform} /> {game.kind === "retro" ? "Runs in a built-in emulator" : game.adapter === "unity-webgl" ? "Unity WebGL game, runs in your browser" : "Runs in your browser"}</dd>
             {game.releaseDate && (
               <>
                 <dt className="uppercase text-gd-dim">Released</dt>
@@ -85,10 +84,6 @@ function GameDetail({ game }: { game: Game }) {
                 <dd className="text-gd-text">{formatDate(game.repo.pushedAt)}</dd>
               </>
             )}
-            <dt className="uppercase text-gd-dim">License</dt>
-            <dd>
-              <button onClick={() => setLicenseOpen(true)} className="gd-link text-left">{game.license.name ?? game.license.spdx ?? "See source"}</button>
-            </dd>
           </dl>
           {game.tags.length > 0 && (
             <div>
@@ -146,11 +141,9 @@ function GameDetail({ game }: { game: Game }) {
 
         <aside className="space-y-4">
           {added && <AddedGameBox game={game} />}
-          <SideBox title="Source and license">
-            <p className="text-[13px] text-gd-text">{game.license.name ?? game.license.spdx ?? "License not recorded"}</p>
-            {game.license.note && <p className="mt-1 text-[12px] text-gd-muted">{game.license.note}</p>}
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              <button onClick={() => setLicenseOpen(true)} className="gd-btn gd-btn-soft min-h-[28px] text-[12px]"><FileText className="h-3.5 w-3.5" /> License text</button>
+          <SideBox title="Source">
+            {!game.repo.url && <p className="text-[12px] text-gd-muted">Added from {game.userAdded?.sourceLabel ?? "your computer"}.</p>}
+            <div className="flex flex-wrap gap-1.5">
               {game.repo.url && <a href={game.repo.url} target="_blank" rel="noopener noreferrer" className="gd-btn gd-btn-soft min-h-[28px] text-[12px]"><CodeXml className="h-3.5 w-3.5" /> Source code</a>}
               {game.repo.url && game.version && (game.version.commit || game.version.ref) && (
                 <a href={`${game.repo.url}/tree/${encodeURIComponent(game.version.commit ?? game.version.ref ?? "")}`} target="_blank" rel="noopener noreferrer" className="gd-btn gd-btn-soft min-h-[28px] text-[12px]" title="The exact source of the build in this file">
@@ -241,23 +234,6 @@ function GameDetail({ game }: { game: Game }) {
         </section>
       )}
 
-      <Dialog open={licenseOpen} onClose={() => setLicenseOpen(false)} title={`${game.title}: license`} wide>
-        <p className="mb-2 text-[14px] text-white">{game.license.name ?? game.license.spdx}</p>
-        {game.license.note && <p className="mb-3 text-[13px] text-gd-muted">{game.license.note}</p>}
-        {game.license.text ? (
-          <pre className="max-h-[55vh] overflow-auto whitespace-pre-wrap rounded-[2px] bg-black/40 p-3 font-mono text-[12px] leading-relaxed text-gd-text">{game.license.text}</pre>
-        ) : (
-          <p className="text-[13px] text-gd-muted">
-            {game.repo.url ? (
-              <>
-                The license text wasn't recorded. <a href={game.repo.url} target="_blank" rel="noopener noreferrer" className="gd-link">See the repository</a>.
-              </>
-            ) : (
-              "No license file was included with this game."
-            )}
-          </p>
-        )}
-      </Dialog>
     </Page>
   );
 }
@@ -452,19 +428,19 @@ function AddedGameBox({ game }: { game: Game }) {
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const rights =
-    added.rights === "own"
-      ? "You said you made this game."
-      : added.rights === "permission"
-        ? "You said its owner gave you permission to use it."
-        : added.source === "github"
-          ? "Its license allows copying; GameDeck checked it when the game was added."
+    added.source === "github"
+      ? null
+      : added.rights === "own"
+        ? "You said you made this game."
+        : added.rights === "permission"
+          ? "You said its owner gave you permission to use it."
           : "You said its license allows copying it.";
   return (
     <SideBox title="Added by you">
       <p className="text-[12px] text-gd-text">
         Added {formatDate(added.addedAt)} from {added.source === "github" ? "GitHub" : "your computer"} ({added.sourceLabel}).
       </p>
-      <p className="mt-1 text-[12px] text-gd-muted">{rights}</p>
+      {rights && <p className="mt-1 text-[12px] text-gd-muted">{rights}</p>}
       <p className="mt-1 text-[11px] text-gd-dim">Saved in this browser only. It isn't part of GameDeck.html and isn't included in the data export in Settings; download a .zip to keep a copy.</p>
       <div className="mt-2 flex flex-wrap gap-1.5">
         <button className="gd-btn gd-btn-soft min-h-[28px] text-[12px]" onClick={() => setEditing(true)}><Pencil className="h-3.5 w-3.5" /> Edit details</button>

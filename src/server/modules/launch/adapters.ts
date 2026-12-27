@@ -1,10 +1,10 @@
 /**
  * Game adapter registry. An adapter knows how to turn an installed build into something
  * the player can run inside a sandboxed, cross-origin iframe served by the game host.
- * GameDeck only supports HTML5 static builds and retro homebrew ROMs; everything else
+ * GameDeck supports HTML5 static builds, Unity WebGL exports and retro homebrew ROMs; everything else
  * resolves to the "none" adapter and browser play is disabled with an explanation.
  */
-export type AdapterId = "html5-static" | "nes-jsnes" | "gb-wasmboy" | "none";
+export type AdapterId = "html5-static" | "unity-webgl" | "nes-jsnes" | "gb-wasmboy" | "none";
 
 export type Adapter = {
   id: AdapterId;
@@ -35,6 +35,18 @@ export const ADAPTERS: Record<AdapterId, Adapter> = {
     sandbox: SANDBOX,
     allow: ALLOW,
     requirements: {},
+    touchControls: "game",
+    offline: true,
+  },
+  "unity-webgl": {
+    id: "unity-webgl",
+    label: "Unity WebGL export",
+    description: "A game exported from Unity for the web (WebGL and WebAssembly), mirrored from the repository and served from its own isolated origin.",
+    kind: "html5",
+    systems: ["web"],
+    sandbox: SANDBOX,
+    allow: ALLOW,
+    requirements: { webgl: true, wasm: true },
     touchControls: "game",
     offline: true,
   },

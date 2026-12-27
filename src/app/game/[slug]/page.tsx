@@ -1,4 +1,4 @@
-import { Clock, Code2, ExternalLink, GitFork, Info, Keyboard, MessageSquare, Play, Scale, Star, Users } from "lucide-react";
+import { Clock, Code2, ExternalLink, GitFork, Info, Keyboard, MessageSquare, Play, Star, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "@/components/ui/smart-image";
 import Link from "next/link";
@@ -20,7 +20,6 @@ import { libraryState } from "@/server/modules/library";
 import { recentSessions } from "@/server/modules/play";
 import { getFeed } from "@/server/modules/social/activity";
 import { getViewer } from "@/server/session";
-import { gameOrigin } from "@/server/env";
 
 export const dynamic = "force-dynamic";
 
@@ -59,7 +58,6 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
   const video = assets.find((a) => a.kind === "video");
   const gallery = card.art.screenshots;
   const bg = card.art.screenshots[0]?.url ?? null;
-  const license = repo.licenseCheck;
   const compat = game.browserCompat;
   const genre = card.genres[0];
 
@@ -107,7 +105,6 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
               <Row label="Release date">{game.releaseDate ? formatDate(game.releaseDate) : <span className="text-gd-dim">Not specified by the developer</span>}</Row>
               <Row label="Developer"><a href={game.developerUrl ?? repo.htmlUrl} target="_blank" rel="noreferrer" className="gd-link">{game.developer}</a></Row>
               <Row label="Source"><a href={repo.htmlUrl} target="_blank" rel="noreferrer" className="gd-link">{repo.fullName}</a></Row>
-              <Row label="License">{repo.licenseSpdx ?? <span className="text-gd-dim">Unknown</span>}</Row>
             </div>
             <div>
               <div className="mb-1 text-[11px] text-gd-dim">Tags from the repository and catalog metadata:</div>
@@ -210,21 +207,15 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
                 <ul className="space-y-1 text-[#acb2b8]">
                   <li><span className="text-gd-dim">Download size:</span> {currentVersion?.sizeBytes ? `${(currentVersion.sizeBytes / 1e6).toFixed(1)} MB` : "Unknown"}</li>
                   <li><span className="text-gd-dim">Offline play:</span> {adapter.offline && card.playable ? "Supported — install from Downloads" : "Not available"}</li>
-                  <li><span className="text-gd-dim">Runs in:</span> {adapter.emulator ? `${adapter.emulator.name} emulator (${adapter.emulator.license})` : "Sandboxed page on its own origin"}</li>
+                  <li><span className="text-gd-dim">Runs in:</span> {adapter.emulator ? `${adapter.emulator.name} emulator` : game.adapter === "unity-webgl" ? "Unity WebGL player, on its own sandboxed origin" : "Sandboxed page on its own origin"}</li>
                   <li><span className="text-gd-dim">Install:</span> None — plays in your browser</li>
                 </ul>
               </div>
             </section>
 
-            <section aria-labelledby="license-title" id="license">
-              <h2 id="license-title" className="gd-section-title mb-2 flex items-center gap-2 border-b border-[#66c0f4]/20 pb-1"><Scale className="h-4 w-4" /> License &amp; attribution</h2>
+            <section aria-labelledby="source-title" id="source">
+              <h2 id="source-title" className="gd-section-title mb-2 flex items-center gap-2 border-b border-[#66c0f4]/20 pb-1"><Code2 className="h-4 w-4" /> Source &amp; attribution</h2>
               <div className="space-y-2 text-[13px] text-[#acb2b8]">
-                <p>
-                  <span className="text-white">{repo.licenseName ?? repo.licenseSpdx ?? "Unknown license"}</span>
-                  {repo.licenseSpdx ? ` (${repo.licenseSpdx})` : ""}
-                  {license?.source === "file" ? " — identified from the repository's license file." : license?.source === "admin" ? " — confirmed by an administrator." : license?.source === "github" ? " — as detected by GitHub." : ""}
-                </p>
-                {game.licenseNote && <p className="text-gd-muted">Review note: {game.licenseNote}</p>}
                 <p className="text-[12px] text-gd-dim">{game.attribution}</p>
                 <div className="flex flex-wrap gap-2 pt-1">
                   <a href={`${repo.htmlUrl}`} target="_blank" rel="noreferrer" className="gd-btn gd-btn-soft min-h-[28px] text-[12px]"><Code2 className="h-3.5 w-3.5" /> Source code</a>
@@ -237,11 +228,6 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
                       title="The exact source of the build hosted on GameDeck"
                     >
                       <Code2 className="h-3.5 w-3.5" /> Source of hosted build ({currentVersion.commitSha ? currentVersion.commitSha.slice(0, 7) : currentVersion.ref})
-                    </a>
-                  )}
-                  {card.playable && (
-                    <a href={`${gameOrigin(game.slug)}/__gamedeck/license`} target="_blank" rel="noreferrer" className="gd-btn gd-btn-soft min-h-[28px] text-[12px]">
-                      Full license text
                     </a>
                   )}
                 </div>

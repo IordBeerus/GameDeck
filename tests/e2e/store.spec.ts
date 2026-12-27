@@ -42,12 +42,15 @@ test.describe("Store", () => {
     await expect(page).toHaveURL(/sort=title/);
   });
 
-  test("game page shows licensed artwork, metadata and attribution", async ({ page }) => {
+  test("game page shows artwork, metadata, source and attribution", async ({ page }) => {
     await visit(page, "/game/concentration-room");
     await expect(page.getByRole("heading", { level: 1, name: "Concentration Room" })).toBeVisible();
     await expect(page.getByRole("link", { name: "pinobatch/croom-nes" }).first()).toHaveAttribute("href", "https://github.com/pinobatch/croom-nes");
-    await expect(page.getByText("GPL-3.0").first()).toBeVisible();
-    await expect(page.getByRole("heading", { name: /License & attribution/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Source & attribution/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Source code" })).toHaveAttribute("href", "https://github.com/pinobatch/croom-nes");
+    // License details aren't shown on game pages.
+    await expect(page.getByRole("heading", { name: /License/ })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Full license text" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Play in Browser" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Supported controls" })).toBeVisible();
     await expect(page.getByText("No user reviews").first()).toBeVisible();

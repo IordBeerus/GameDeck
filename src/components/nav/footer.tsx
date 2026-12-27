@@ -9,13 +9,13 @@ export function Footer() {
           <LogoMark className="h-8 w-8 shrink-0 opacity-70" />
           <p className="leading-relaxed">
             GameDeck is an independent catalog of open-source HTML5 and retro homebrew games discovered on GitHub. It is not affiliated with, endorsed by,
-            or connected to Valve Corporation or Steam. Every game remains the work of its developers and is hosted under its own license; store text and
+            or connected to Valve Corporation or Steam. Every game remains the work of its developers; store text and
             artwork come from each project&apos;s repository with attribution.
           </p>
         </div>
         <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2 text-gd-muted">
           <Link href="/about" className="hover:text-white">About</Link>
-          <Link href="/about#licenses" className="hover:text-white">Licenses &amp; attribution</Link>
+          <Link href="/about#attribution" className="hover:text-white">Attribution</Link>
           <Link href="/about#privacy" className="hover:text-white">Privacy</Link>
           <Link href="/store/browse" className="hover:text-white">All games</Link>
           <Link href="/community" className="hover:text-white">Community</Link>

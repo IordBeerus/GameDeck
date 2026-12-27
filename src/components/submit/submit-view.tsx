@@ -128,14 +128,14 @@ export function SubmitView() {
           <h2 className="gd-section-title mb-2">What GameDeck can host</h2>
           <ul className="list-disc space-y-1.5 pl-4 text-gd-muted">
             <li>HTML5 games whose repository contains a ready-to-play build (an <code>index.html</code> that runs without a build step).</li>
+            <li>Unity WebGL exports: a folder with <code>index.html</code> and a <code>Build</code> folder, for example on the gh-pages branch.</li>
             <li>NES, Game Boy and Game Boy Color homebrew with the ROM in the repository or a GitHub release.</li>
-            <li>A license that allows redistribution, such as MIT, GPL, Apache, BSD, zlib or CC BY. Art and music must be covered too.</li>
           </ul>
         </div>
         <div className="bg-black/25 p-4">
           <h2 className="gd-section-title mb-2">What happens next</h2>
           <ol className="list-decimal space-y-1.5 pl-4 text-gd-muted">
-            <li>GameDeck reads the repository from GitHub and checks its license and build.</li>
+            <li>GameDeck reads the repository from GitHub and looks for a playable build.</li>
             <li>If it qualifies, it goes to the review queue. An administrator tests it and publishes it.</li>
             <li>You get a notification either way.</li>
           </ol>

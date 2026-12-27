@@ -22,7 +22,7 @@ export const PATCH = handle(async (req: Request, ctx: { params: Promise<{ id: st
       tags: z.array(z.string().max(40)).max(16).optional(),
       controls: z.array(z.object({ action: z.string().max(60), keys: z.string().max(80) })).max(20).optional(),
       licenseNote: z.string().max(1000).optional(),
-      adapter: z.enum(["html5-static", "nes-jsnes", "gb-wasmboy", "none"]).optional(),
+      adapter: z.enum(["html5-static", "unity-webgl", "nes-jsnes", "gb-wasmboy", "none"]).optional(),
       launchConfig: launchSchema.nullable().optional(),
       unlock: z.boolean().optional(),
     }),

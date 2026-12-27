@@ -171,7 +171,6 @@ export default async function LibraryGamePage({ params }: { params: Promise<{ sl
             <dl className="space-y-1.5 text-[12px]">
               <div className="flex justify-between gap-3"><dt className="text-gd-dim">Platform</dt><dd className="text-[#c7d5e0]">{PLATFORM_LABEL[game.platform]}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-gd-dim">Developer</dt><dd className="text-[#c7d5e0]">{game.developer}</dd></div>
-              <div className="flex justify-between gap-3"><dt className="text-gd-dim">License</dt><dd className="text-[#c7d5e0]">{repo.licenseSpdx ?? "—"}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-gd-dim">Added</dt><dd className="text-[#c7d5e0]">{entry ? formatDate(entry.addedAt) : "—"}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-gd-dim">Last update</dt><dd className="text-[#c7d5e0]">{game.lastUpdatedAt ? formatDate(game.lastUpdatedAt) : "—"}</dd></div>
             </dl>

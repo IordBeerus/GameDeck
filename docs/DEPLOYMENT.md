@@ -192,4 +192,4 @@ Run `npm run db:migrate` as a one-off task before starting a new version. For lo
 - [ ] The GitHub token is fine-grained and read-only for public repositories.
 - [ ] The proxy forwards `Host` to the game host and adds no framing headers there.
 - [ ] The database and storage are backed up.
-- [ ] Only trusted people have the `admin` role. Admins approve licenses and can force-publish.
+- [ ] Only trusted people have the `admin` role. Admins publish games and can force-publish.

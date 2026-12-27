@@ -55,6 +55,8 @@ test("search, wishlist and library from the store", async ({ page }) => {
   await page.getByRole("combobox", { name: "Search the store" }).fill("thwa");
   await page.getByRole("option", { name: /Thwaite/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Thwaite" })).toBeVisible();
+  await expect(page.getByText("License", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Source" })).toBeVisible();
   await page.getByRole("button", { name: "Add to Wishlist" }).click();
   await expect(page.getByText("Added Thwaite to your wishlist")).toBeVisible();
   await expect(page.getByRole("link", { name: "Wishlist, 1 games" })).toBeVisible();

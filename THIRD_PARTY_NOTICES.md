@@ -1,6 +1,6 @@
 # Third-party notices
 
-GameDeck's source code does not include any game. Games are downloaded from their own repositories when an administrator approves them (`npm run games:install` or the worker). Each one keeps its own license, which is shown on its store page with attribution and a link to the source.
+GameDeck's source code does not include any game. Games are downloaded from their own repositories when an administrator approves them (`npm run games:install` or the worker). Each one remains the work of its developers; its store page shows attribution and a link to the source. GameDeck doesn't show games' licenses on its pages, so this file records the license of each seed game.
 
 ## Emulators served by the game host
 
@@ -67,13 +67,13 @@ GPL-licensed games are served from their public repositories at a pinned commit.
 
 ## Offline edition (dist/GameDeck.html)
 
-The single-file build contains each playable game's files, the two emulators above (unmodified) and screenshots. Each game's page in the file has the full license text, attribution and a link to the exact source of the included build. To fit everything in one file, the builder changes some game assets, and records each change on the game's page:
+The single-file build contains each playable game's files, the two emulators above (unmodified) and screenshots. Each game's page in the file has attribution and a link to the exact source of the included build. To fit everything in one file, the builder changes some game assets, and records each change on the game's page:
 
 - It leaves out files the game never loads, such as sources, tools, promo art and duplicate copies of the same audio or font in other formats.
 - It re-encodes music longer than 45 seconds above 112 kbps to 96 kbps MP3, and converts FLAC/WAV files over 48 KB to MP3. With the seed catalog, this affects JavaScript Racer and Javascript Snakes (MIT), HexGL (MIT) and A Dark Room (MPL-2.0). The converted files stay under each game's license. The originals are in each repository at the linked commit.
 - Breakout's CC BY-ND sound effects are already MP3 and are included unmodified.
 
-Games that people add to the offline edition themselves are stored in their browser, not in the file, and are not covered by this list. For games added from GitHub, the file checks the repository's license with the same rules as the server before downloading; for games added from a computer, the person states whether they made the game or have the right to use it, and the game's page shows that.
+Games that people add to the offline edition themselves are stored in their browser, not in the file, and are not covered by this list. For games added from a computer, the person states whether they made the game or have the right to use it, and the game's page shows that. Games added from a GitHub link aren't license-checked.
 
 ## npm dependencies
 

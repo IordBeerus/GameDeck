@@ -5,14 +5,15 @@
  */
 import { unzipSync } from "fflate";
 import type { Classification, ReleaseInfo } from "@/server/db/schema";
-import { classifyRepository, findStaticBuild } from "@/server/modules/github/classify";
-import { detectLicenseFromText, evaluateLicense, licenseName } from "@/server/modules/github/license";
+import { classifyRepository, findStaticBuild, findUnityBuild, isUnityProject } from "@/server/modules/github/classify";
+import { detectLicenseFromText, licenseName } from "@/server/modules/github/license";
 import { parseReadmeWith, resolveLink, type RepoRef } from "@/server/modules/github/readme-core";
 import { emulatorPage } from "@/server/modules/launch/emulator-page";
 import { detectRomSystem, gbHeaderTitle, MAX_ROM_BYTES, validateRom } from "@/server/modules/launch/rom";
 import { browserCompatFor, cleanDescription, deriveTags, EMULATOR_CONTROLS, guessGenres, pickTitle, slugify } from "@/server/modules/metadata/build";
 import type { Compat, Controls, Game } from "./data";
 import { extOf } from "./mime";
+import { lfsPointers, unityTitle, unpackUnityFiles, usesThreads } from "./unity";
 import { MAX_GAME_BYTES, MAX_GAME_FILES, META_FILE, newUserId, type ExportMeta, type NewGame, type UserFile } from "./usergames";
 
 export type Platform = Game["platform"];
@@ -23,6 +24,8 @@ export type Draft = {
   sourceLabel: string;
   kind: Game["kind"];
   platform: Platform;
+  /** "unity" for Unity WebGL exports. */
+  engine: "unity" | null;
   title: string;
   shortDescription: string;
   developer: string;
@@ -117,7 +120,7 @@ export async function fromDrop(dt: DataTransfer): Promise<PickedFile[]> {
 
 async function readAll(picked: PickedFile[], onProgress?: (done: number, total: number) => void) {
   const kept = picked.map((p) => ({ ...p, path: normalizePath(p.path) })).filter((p): p is PickedFile => !!p.path && !JUNK.test(p.path));
-  if (kept.length > MAX_GAME_FILES) throw new Error(`That's ${kept.length.toLocaleString()} files. Games added to GameDeck can have up to ${MAX_GAME_FILES.toLocaleString()}.`);
+  if (kept.length > MAX_GAME_FILES) throw new Error(`That's ${kept.length.toLocaleString()} files. Games added to GameDeck can have up to ${MAX_GAME_FILES.toLocaleString()}. For a Unity game, choose its WebGL build folder rather than the whole project.`);
   const total = kept.reduce((s, p) => s + p.file.size, 0);
   if (total > MAX_GAME_BYTES) throw new Error(`That's ${Math.round(total / 1e6)} MB. Games added to GameDeck can be up to ${Math.round(MAX_GAME_BYTES / 1e6)} MB.`);
   const out: UserFile[] = [];
@@ -131,7 +134,7 @@ async function readAll(picked: PickedFile[], onProgress?: (done: number, total: 
 }
 
 /** Reads what the person picked and returns a draft to review. */
-export async function draftFromFiles(picked: PickedFile[], onProgress?: (done: number, total: number) => void): Promise<Draft> {
+export async function draftFromFiles(picked: PickedFile[], onProgress?: (done: number, total: number) => void, onUnpack?: (file: string) => void): Promise<Draft> {
   if (!picked.length) throw new Error("No files were chosen.");
   if (picked.length === 1) {
     const { file } = picked[0];
@@ -155,7 +158,7 @@ export async function draftFromFiles(picked: PickedFile[], onProgress?: (done: n
       }
       if (files.length > MAX_GAME_FILES) throw new Error(`This .zip has ${files.length.toLocaleString()} files. Games added to GameDeck can have up to ${MAX_GAME_FILES.toLocaleString()}.`);
       if (total > MAX_GAME_BYTES) throw new Error(`This .zip unpacks to ${Math.round(total / 1e6)} MB. Games added to GameDeck can be up to ${Math.round(MAX_GAME_BYTES / 1e6)} MB.`);
-      return draftFromTree(files, file.name);
+      return draftFromTree(files, file.name, onUnpack);
     }
     if (ROM_EXT.has(ext) || (file.size <= MAX_ROM_BYTES && !["html", "htm"].includes(ext))) {
       const bytes = new Uint8Array(await file.arrayBuffer());
@@ -167,7 +170,7 @@ export async function draftFromFiles(picked: PickedFile[], onProgress?: (done: n
   }
   const files = await readAll(picked, onProgress);
   const label = picked.length === 1 ? picked[0].file.name : (normalizePath(picked[0].path)?.split("/")[0] ?? "Chosen files");
-  return draftFromTree(files, label);
+  return draftFromTree(files, label, onUnpack);
 }
 
 function stripCommonRoot(files: UserFile[]) {
@@ -192,11 +195,8 @@ function readMeta(files: UserFile[]): { meta: ExportMeta | null; rest: UserFile[
 }
 
 function engineCheck(paths: string[]) {
-  if (paths.some((p) => /\.unityweb$|(^|\/)Build\/[^/]+\.loader\.js$|UnityLoader\.js$/i.test(p))) {
-    throw new Error("This is a Unity WebGL export. GameDeck plays HTML5 games and NES, Game Boy and Game Boy Color homebrew; Unity exports aren't supported.");
-  }
   if (paths.some((p) => /\.pck$|(^|\/)project\.godot$/i.test(p))) {
-    throw new Error("This is a Godot project or export. GameDeck plays HTML5 games and NES, Game Boy and Game Boy Color homebrew; Godot isn't supported.");
+    throw new Error("This is a Godot project or export. GameDeck plays HTML5 games, Unity WebGL exports and NES, Game Boy and Game Boy Color homebrew; Godot isn't supported.");
   }
 }
 
@@ -222,12 +222,17 @@ function decodeEntities(s: string) {
   return s.replace(/&(amp|lt|gt|quot|#39|#x27|nbsp);/g, (_, e) => ({ amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", "#x27": "'", nbsp: " " })[e as string] ?? _);
 }
 
-function draftFromTree(input: UserFile[], label: string): Draft {
+async function draftFromTree(input: UserFile[], label: string, onUnpack?: (file: string) => void): Promise<Draft> {
   const { meta, rest } = readMeta(stripCommonRoot(input));
   const files = stripCommonRoot(rest).filter((f) => !NOT_RUNTIME.test(f.path));
   if (!files.length) throw new Error("There are no game files in what you chose.");
   const paths = files.map((f) => f.path);
   engineCheck(paths);
+  const unity = findUnityBuild(paths);
+  if (unity) return unityDraft(files, unity, label, meta, onUnpack);
+  if (isUnityProject(paths)) {
+    throw new Error("This is a Unity project, not a WebGL export. In Unity, open File › Build Settings (Build Profiles in Unity 6), choose Web/WebGL and build, then add the folder Unity creates: it has an index.html and a Build folder.");
+  }
   const entries = entryCandidates(paths);
   const roms = files.filter((f) => ROM_EXT.has(extOf(f.path))).sort((a, b) => depth(a.path) - depth(b.path));
   if ((!entries.length || meta?.kind === "retro") && roms.length) return romDraft(roms, label, meta, files);
@@ -250,6 +255,7 @@ function draftFromTree(input: UserFile[], label: string): Draft {
     sourceLabel: label,
     kind: "html5",
     platform: "web",
+    engine: null,
     title: cleanDescription(title, 80) || "Untitled game",
     shortDescription: cleanDescription(description),
     developer: meta?.developer ?? "",
@@ -270,6 +276,47 @@ function draftFromTree(input: UserFile[], label: string): Draft {
     releases: [],
     warnings,
     totalBytes,
+    plan: null,
+  };
+}
+
+async function unityDraft(all: UserFile[], unity: NonNullable<ReturnType<typeof findUnityBuild>>, label: string, meta: ExportMeta | null, onUnpack?: (file: string) => void): Promise<Draft> {
+  const prefix = unity.path ? `${unity.path}/` : "";
+  const files = all.filter((f) => !prefix || f.path.startsWith(prefix)).map((f) => (prefix ? { ...f, path: f.path.slice(prefix.length) } : f));
+  const lfs = lfsPointers(files);
+  if (lfs.length) throw new Error(`${lfs[0]} is a Git LFS pointer, not the real file. Download the build with Git LFS (or from where the game is published) and add that.`);
+  await unpackUnityFiles(files, onUnpack);
+  const html = new TextDecoder().decode(files.find((f) => f.path === unity.entry)?.bytes.subarray(0, 400_000) ?? new Uint8Array());
+  const title = meta?.title || unityTitle(html) || prettyName(label);
+  const warnings: string[] = [];
+  if (usesThreads(files, html)) warnings.push("This Unity build uses multithreading, which needs web server settings a file opened from disk can't have. It may not start; a build without multithreading works best.");
+  if (unity.path) warnings.push(`Using the Unity build in ${unity.path}. Other files you chose were left out.`);
+  return {
+    source: "file",
+    sourceLabel: label,
+    kind: "html5",
+    platform: "web",
+    engine: "unity",
+    title: cleanDescription(title, 80) || "Untitled game",
+    shortDescription: meta?.shortDescription ?? "",
+    developer: meta?.developer ?? (html.match(/companyName\s*:\s*["']([^"']{1,80})["']/)?.[1] ?? "").replace(/^DefaultCompany$/, ""),
+    developerUrl: null,
+    genres: meta?.genres?.length ? meta.genres : guessGenres([], title),
+    tags: ["Unity"],
+    descriptionHtml: meta?.shortDescription ? textToHtml(meta.shortDescription) : "",
+    entry: unity.entry,
+    entryOptions: [unity.entry],
+    files,
+    images: [],
+    controls: null,
+    compat: browserCompatFor("unity-webgl", { text: title, topics: [] }),
+    license: licenseFrom(files, meta),
+    attribution: "",
+    repo: meta?.source.repo ? { ...EMPTY_REPO, fullName: meta.source.repo, url: `https://github.com/${meta.source.repo}` } : EMPTY_REPO,
+    version: null,
+    releases: [],
+    warnings,
+    totalBytes: files.reduce((s, f) => s + f.bytes.length, 0),
     plan: null,
   };
 }
@@ -318,6 +365,7 @@ function romDraft(roms: UserFile[], label: string, meta: ExportMeta | null, allF
     sourceLabel: label,
     kind: "retro",
     platform,
+    engine: null,
     title,
     shortDescription: meta?.shortDescription ?? "",
     developer: meta?.developer ?? "",
@@ -375,11 +423,7 @@ export function buildNewGame(d: Draft, f: DraftForm): NewGame {
   const fromGithub = d.source === "github";
   const attribution = fromGithub
     ? d.attribution
-    : [
-        `"${title}"${developer ? ` by ${developer}` : ""}`,
-        d.repo.url ? `Source: ${d.repo.url}` : `Added by you from ${d.sourceLabel}`,
-        d.license.spdx ? `License: ${licenseName(d.license.spdx)} (${d.license.spdx})` : "License: as stated by its author",
-      ].join(" · ");
+    : [`"${title}"${developer ? ` by ${developer}` : ""}`, d.repo.url ? `Source: ${d.repo.url}` : `Added by you from ${d.sourceLabel}`].join(" · ");
   const game: Game = {
     slug: "",
     title,
@@ -406,8 +450,8 @@ export function buildNewGame(d: Draft, f: DraftForm): NewGame {
     playable: true,
     unplayableReason: null,
     package: { id, rawBytes: 0, packedBytes: 0, fileCount: files.length, notes: [] },
-    adapter: d.kind === "retro" ? (platform === "nes" ? "nes-jsnes" : "gb-wasmboy") : "html5-static",
-    userAdded: { id, addedAt: now, source: d.source, sourceLabel: d.sourceLabel, rights: fromGithub ? "license" : f.rights },
+    adapter: d.kind === "retro" ? (platform === "nes" ? "nes-jsnes" : "gb-wasmboy") : d.engine === "unity" ? "unity-webgl" : "html5-static",
+    userAdded: { id, addedAt: now, source: d.source, sourceLabel: d.sourceLabel, rights: fromGithub ? null : f.rights },
   };
   return { game, entry, files, images: d.images.map((i) => i.src) };
 }
@@ -502,11 +546,11 @@ type ApiBranch = { name: string; commit: { sha: string } };
 type ApiTree = { tree: { path: string; type: "blob" | "tree" | "commit"; size?: number }[]; truncated: boolean };
 type ApiRelease = { tag_name: string; name: string | null; published_at: string | null; draft: boolean; prerelease: boolean; html_url: string; body: string | null; assets: { name: string; size: number; browser_download_url: string }[] };
 
-export type Inspection = { draft: Draft; classification: Classification; licenseNotes: string[] };
+export type Inspection = { draft: Draft; classification: Classification };
 
 /**
- * Looks up a repository: details, license, file list and (when needed) releases. Uses 3 to 6 GitHub
- * requests and downloads only the README, license and up to three README images.
+ * Looks up a repository: details, file list and (when needed) releases. Uses 3 to 6 GitHub
+ * requests and downloads only the README and up to three README images.
  */
 export async function inspectGithub(input: string, onStep: (step: string) => void, signal?: AbortSignal): Promise<Inspection> {
   const parsed = parseGithubInput(input);
@@ -556,16 +600,6 @@ export async function inspectGithub(input: string, onStep: (step: string) => voi
   const defaultRef = parsed.ref ?? info.default_branch;
   const defaultTree = full[defaultRef] ?? [];
   const defaultSha = sha.get(defaultRef) ?? defaultRef;
-
-  onStep("Checking the license");
-  const licensePath = defaultTree.map((f) => f.path).find((p) => /^(licen[cs]e|copying|unlicense)([._-][a-z0-9.-]+)?(\.(md|txt|markdown))?$/i.test(p));
-  let licenseText: string | null = null;
-  if (licensePath) licenseText = new TextDecoder().decode(await raw(o, r, defaultSha, licensePath, signal)).slice(0, 100_000);
-  const license = evaluateLicense({ githubSpdx: info.license?.spdx_id ?? null, licenseText });
-  if (!license.permitsRedistribution) {
-    const why = license.notes[0] ?? "Its license doesn't allow copying.";
-    throw new GithubError(`${o}/${r} can't be added from GitHub: ${why} GameDeck only copies games whose license allows it. If you made this game or its owner gave you permission, you can add its files from your computer instead.`);
-  }
 
   const readmePath = defaultTree.map((f) => f.path).find((p) => /^readme(\.(md|markdown|txt))?$/i.test(p));
   const ref: RepoRef = { owner: o, repo: r, branch: defaultSha, readmePath };
@@ -665,7 +699,6 @@ export async function inspectGithub(input: string, onStep: (step: string) => voi
   const repeatsTitle = description && description.toLowerCase().replace(/[^a-z0-9]/g, "") === title.toLowerCase().replace(/[^a-z0-9]/g, "");
   const shortDescription = !description || repeatsTitle ? cleanDescription(readme?.summary ?? "") : description;
   const text = `${info.description ?? ""} ${readme?.summary ?? ""}`;
-  const spdx = license.spdx;
   const adapter = classification.adapter;
   const controls: Controls = classification.kind === "retro" ? (EMULATOR_CONTROLS[adapter] as Controls) : readme?.controls.length ? { source: "readme", items: readme.controls } : null;
   const draft: Draft = {
@@ -673,12 +706,13 @@ export async function inspectGithub(input: string, onStep: (step: string) => voi
     sourceLabel: `${o}/${r}`,
     kind: classification.kind ?? "html5",
     platform: classification.platform ?? "web",
+    engine: classification.adapter === "unity-webgl" ? "unity" : null,
     title,
     shortDescription,
     developer: o,
     developerUrl: info.owner.html_url,
     genres: guessGenres(topics, `${r} ${text}`),
-    tags: deriveTags(topics, classification.kind === "retro" ? ["Homebrew"] : []),
+    tags: deriveTags(topics, classification.kind === "retro" ? ["Homebrew"] : classification.adapter === "unity-webgl" ? ["Unity"] : []),
     descriptionHtml: readme?.html ?? (shortDescription ? textToHtml(shortDescription) : ""),
     entry,
     entryOptions,
@@ -686,8 +720,8 @@ export async function inspectGithub(input: string, onStep: (step: string) => voi
     images,
     controls,
     compat: browserCompatFor(adapter, { text, topics }),
-    license: { spdx, name: licenseName(spdx), note: null, text: licenseText },
-    attribution: [`"${title}" by ${o}`, `Source: ${info.html_url}`, spdx ? `License: ${licenseName(spdx)} (${spdx})` : "License: not identified", "Store text and images are taken from the repository's README and files."].join(" · "),
+    license: { spdx: null, name: null, note: null, text: null },
+    attribution: [`"${title}" by ${o}`, `Source: ${info.html_url}`, "Store text and images are taken from the repository's README and files."].join(" · "),
     repo: {
       fullName: info.full_name,
       url: info.html_url,
@@ -706,7 +740,7 @@ export async function inspectGithub(input: string, onStep: (step: string) => voi
     totalBytes,
     plan,
   };
-  return { draft, classification, licenseNotes: license.notes };
+  return { draft, classification };
 }
 
 async function readmeImages(list: { url: string; alt: string }[], owner: string, repo: string, signal: AbortSignal | undefined, onStep: (s: string) => void) {
@@ -742,7 +776,7 @@ export function blobToDataUrl(blob: Blob): Promise<string> {
 }
 
 /** Downloads the files of an inspected repository, `concurrency` at a time. */
-export async function downloadGithub(draft: Draft, onProgress: (done: number, total: number) => void, signal?: AbortSignal): Promise<Draft> {
+export async function downloadGithub(draft: Draft, onProgress: (done: number, total: number) => void, signal?: AbortSignal, onUnpack?: (file: string) => void): Promise<Draft> {
   const plan = draft.plan;
   if (!plan || plan.kind === "release-rom") throw new Error("Nothing to download.");
   const total = plan.files.reduce((s, f) => s + f.size, 0);
@@ -770,7 +804,8 @@ export async function downloadGithub(draft: Draft, onProgress: (done: number, to
     if (!check.ok) throw new GithubError(`The ROM in this repository can't run here: ${check.reason}.`);
     return { ...draft, files: [rom], entry: rom.path, entryOptions: [rom.path], platform: check.cgbOnly ? "gbc" : (system ?? draft.platform), totalBytes: rom.bytes.length };
   }
-  return { ...draft, files: results, totalBytes: done };
+  if (draft.engine === "unity") await unpackUnityFiles(results, onUnpack);
+  return { ...draft, files: results, totalBytes: results.reduce((s, f) => s + f.bytes.length, 0) };
 }
 
 /** For games whose ROM is only in a GitHub release: the person downloads it and picks the file. */

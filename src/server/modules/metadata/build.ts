@@ -183,8 +183,8 @@ export function browserCompatFor(adapter: string, signals: { text: string; topic
   const hay = `${signals.text} ${signals.topics.join(" ")}`;
   const isEmu = adapter === "nes-jsnes" || adapter === "gb-wasmboy";
   return {
-    webgl: /\b(webgl|three\.?js|threejs|babylon|3d)\b/i.test(hay),
-    wasm: adapter === "gb-wasmboy" || /\b(wasm|webassembly|emscripten)\b/i.test(hay),
+    webgl: adapter === "unity-webgl" || /\b(webgl|three\.?js|threejs|babylon|3d)\b/i.test(hay),
+    wasm: adapter === "gb-wasmboy" || adapter === "unity-webgl" || /\b(wasm|webassembly|emscripten)\b/i.test(hay),
     audio: true,
     touch: isEmu || /\b(touch|mobile|swipe|tap)\b/i.test(hay),
     gamepad: isEmu || /\b(gamepad|controller|joypad)\b/i.test(hay),

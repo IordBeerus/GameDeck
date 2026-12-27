@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyRepository, findStaticBuild, type ClassifyInput } from "@/server/modules/github/classify";
+import { classifyRepository, findStaticBuild, findUnityBuild, type ClassifyInput } from "@/server/modules/github/classify";
 
 const base: ClassifyInput = { name: "game", description: "A browser game", topics: [], language: "JavaScript", homepage: null, hasPages: false, defaultBranch: "main", trees: {}, releases: [], readme: null };
 const files = (...paths: string[]) => paths.map((path) => ({ path, size: 1000 }));
@@ -52,8 +52,31 @@ describe("game classification", () => {
     expect(c.platform).toBe("gb");
   });
 
-  it("rejects Unity and Godot exports (GameDeck only hosts HTML5 and retro games)", () => {
-    expect(classifyRepository({ ...base, trees: { main: files("index.html", "Build/game.loader.js", "Build/game.data.unityweb") } }).unsupportedReason).toMatch(/Unity/);
+  it("detects Unity WebGL exports (Unity 2020+ and 2018–2019), preferring gh-pages", () => {
+    const c = classifyRepository({
+      ...base,
+      language: "C#",
+      trees: {
+        main: files("Assets/Scenes/Main.unity", "ProjectSettings/ProjectVersion.txt", "Assets/WebGLTemplates/Arcade/index.html"),
+        "gh-pages": files("index.html", "Build/WebGL.loader.js", "Build/WebGL.framework.js.unityweb", "Build/WebGL.wasm.unityweb", "Build/WebGL.data.unityweb", "TemplateData/style.css"),
+      },
+    });
+    expect(c.kind).toBe("html5");
+    expect(c.adapter).toBe("unity-webgl");
+    expect(c.build).toEqual({ type: "html5", ref: "gh-pages", path: "", entry: "index.html", engine: "unity" });
+
+    const nested = classifyRepository({ ...base, language: "C#", trees: { main: files("Builds/WebGL/index.html", "Builds/WebGL/Build/Game.loader.js", "Builds/WebGL/Build/Game.wasm.br", "Builds/WebGL/Build/Game.data.br", "Builds/WebGL/Build/Game.framework.js.br") } });
+    expect(nested.build).toMatchObject({ path: "Builds/WebGL", entry: "index.html", engine: "unity" });
+
+    expect(findUnityBuild(["index.html", "Build/UnityLoader.js", "Build/Game.json", "Build/Game.wasm.code.unityweb"])).toMatchObject({ path: "", version: "2018-2019" });
+    // A Unity WebGL template inside the project's Assets is not a build.
+    expect(findUnityBuild(["Assets/WebGLTemplates/T/index.html", "Assets/WebGLTemplates/T/Build/x.loader.js"])).toBeNull();
+  });
+
+  it("explains Unity projects without an export, and rejects Godot", () => {
+    const unity = classifyRepository({ ...base, language: "C#", trees: { main: files("Assets/Scenes/Main.unity", "ProjectSettings/ProjectVersion.txt", "README.md") } });
+    expect(unity.adapter).toBe("none");
+    expect(unity.unsupportedReason).toMatch(/Unity project without a WebGL export/);
     expect(classifyRepository({ ...base, trees: { main: files("project.godot", "index.html") } }).unsupportedReason).toMatch(/Godot/);
   });
 

@@ -10,7 +10,8 @@ import { mimeOf } from "./mime";
 import { forgetPackage, parsePacked, setUserPackageLoader } from "./packages";
 import { slugify } from "@/server/modules/metadata/build";
 
-export type UserFile = { path: string; bytes: Uint8Array };
+/** `mime` overrides the type picked from the file name (used for Unity files GameDeck unpacked). */
+export type UserFile = { path: string; bytes: Uint8Array; mime?: string };
 type GameRecord = { id: string; schema: 1; game: Game; images: Record<string, string> };
 type FilesRecord = { id: string; packed: ArrayBuffer };
 
@@ -136,7 +137,7 @@ export function packFiles(entry: string, files: UserFile[]) {
   const rows: [string, string, number, number][] = [];
   let offset = 0;
   for (const f of files) {
-    rows.push([f.path, mimeOf(f.path), offset, f.bytes.length]);
+    rows.push([f.path, f.mime ?? mimeOf(f.path), offset, f.bytes.length]);
     offset += f.bytes.length;
   }
   const header = new TextEncoder().encode(JSON.stringify({ entry, files: rows, aliases: {}, aliasPrefixes: [] }));
@@ -274,6 +275,7 @@ export type ExportMeta = {
   genres: string[];
   kind: Game["kind"];
   platform: Game["platform"];
+  engine?: "unity" | null;
   entry: string;
   source: { type: "file" | "github"; label: string; repo: string | null; commit: string | null; ref: string | null };
   license: { spdx: string | null; name: string | null };
@@ -298,6 +300,7 @@ export async function exportUserGame(game: Game): Promise<Blob> {
     genres: game.genres.map((g) => g.name),
     kind: game.kind,
     platform: game.platform,
+    engine: game.adapter === "unity-webgl" ? "unity" : null,
     entry: p.entry,
     source: { type: game.userAdded!.source, label: game.userAdded!.sourceLabel, repo: game.repo.fullName || null, commit: game.version?.commit ?? null, ref: game.version?.ref ?? null },
     license: { spdx: game.license.spdx, name: game.license.name },

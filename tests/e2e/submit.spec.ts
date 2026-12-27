@@ -25,7 +25,7 @@ test("players submit games from GitHub for review", async ({ page }) => {
   await page.getByLabel("GitHub repository").fill(repo);
   await page.getByLabel("Note for the reviewers (optional)").fill("A small puzzle game.");
   await page.getByRole("button", { name: "Submit game" }).click();
-  await expect(page.getByText(/GameDeck will check the repository's license/)).toBeVisible();
+  await expect(page.getByText(/GameDeck will look for a playable build/)).toBeVisible();
   const row = page.getByRole("listitem").filter({ hasText: repo });
   await expect(row).toBeVisible();
   await expect(row).toContainText(/Waiting to be checked|Checking|Couldn't check/);

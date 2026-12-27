@@ -7,6 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { zipSync } from "fflate";
+import { brotliCompressSync, gzipSync } from "node:zlib";
 
 const FILE = path.resolve("dist/GameDeck.html");
 const URL = `file://${FILE}`;
@@ -42,6 +43,55 @@ function gbRom() {
   return rom;
 }
 
+/**
+ * A stand-in for a Unity WebGL export built without decompression fallback: Build/*.br and *.gz files that
+ * a web server would send with Content-Encoding. Its "loader" checks what Unity's loader relies on.
+ */
+const UNITY_HTML = `<!DOCTYPE html><html lang="en-us"><head><meta charset="utf-8"><title>Unity WebGL Player | Brick Bounce</title></head>
+<body><div id="unity-container"><canvas id="unity-canvas" width="320" height="200"></canvas></div>
+<script>var config = { dataUrl: "Build/Bounce.data.br", frameworkUrl: "Build/Bounce.framework.js.gz", codeUrl: "Build/Bounce.wasm.br", companyName: "Tester", productName: "Brick Bounce", productVersion: "1.0" };</script>
+<script src="Build/Bounce.loader.js"></script></body></html>`;
+const UNITY_LOADER = `(async () => {
+  const out = [];
+  try {
+    new URL("StreamingAssets", document.URL); // Unity's loader does this; document.URL is about:srcdoc in the player
+    out.push(typeof window.caches === "undefined" ? "nocache" : "cache");
+    out.push(await (await fetch(config.dataUrl)).text());
+    const res = await fetch(config.codeUrl);
+    out.push(res.headers.get("content-type"));
+    await WebAssembly.instantiateStreaming(res);
+    out.push("wasm");
+    await new Promise((ok, fail) => { const s = document.createElement("script"); s.src = config.frameworkUrl; s.onload = ok; s.onerror = fail; document.body.appendChild(s); });
+    out.push(window.__framework);
+    const c = document.getElementById("unity-canvas").getContext("2d"); c.fillStyle = "#3a7"; c.fillRect(20, 20, 120, 80);
+    document.title = out.join(" ");
+  } catch (e) { document.title = "FAIL " + out.join(" ") + " " + e.message; }
+})();`;
+const unityFiles = (prefix = "") => ({
+  [`${prefix}index.html`]: Buffer.from(UNITY_HTML),
+  [`${prefix}Build/Bounce.loader.js`]: Buffer.from(UNITY_LOADER),
+  [`${prefix}Build/Bounce.data.br`]: brotliCompressSync(Buffer.from("DATA-OK")),
+  [`${prefix}Build/Bounce.wasm.br`]: brotliCompressSync(Buffer.from([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00])),
+  [`${prefix}Build/Bounce.framework.js.gz`]: gzipSync(Buffer.from("window.__framework = 'FW-OK';")),
+  [`${prefix}TemplateData/style.css`]: Buffer.from("body{margin:0}"),
+});
+const UNITY_OK = "nocache DATA-OK application/wasm wasm FW-OK";
+
+/** A game that keeps a counter in IndexedDB, with an index and binary data, like Emscripten's IDBFS. */
+const IDB_HTML = `<!doctype html><title>IDB 0</title><body><canvas width=100 height=100></canvas><script>
+const req = indexedDB.open("gd-test", 1);
+req.onupgradeneeded = () => { const s = req.result.createObjectStore("files", { keyPath: "id" }); s.createIndex("timestamp", "timestamp"); };
+req.onsuccess = () => {
+  const tx = req.result.transaction("files", "readwrite"); const store = tx.objectStore("files"); let n = 0;
+  store.index("timestamp").openKeyCursor().onsuccess = (e) => {
+    const c = e.target.result;
+    if (c) { n++; c.continue(); return; }
+    store.put({ id: "f" + n, timestamp: Date.now(), bytes: new Uint8Array([n, 7, 9]) });
+    store.get("f0").onsuccess = (g) => { document.title = "IDB " + (n + 1) + (g.target.result && g.target.result.bytes instanceof Uint8Array ? " bytes" : ""); };
+  };
+};
+</script></body>`;
+
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR4nGNgYPj/n4GBgYGJgYEBAA8AAgHOu6yoAAAAAElFTkSuQmCC", "base64");
 
 async function open(page: Page, route = "/") {
@@ -55,6 +105,13 @@ async function open(page: Page, route = "/") {
   await page.goto(`${URL}#${route}`);
   await expect(page.getByRole("link", { name: "GameDeck store home" })).toBeVisible();
 }
+/** The document title of the running game (inside the player's frame). */
+const gameTitle = (page: Page, timeout = 20_000) =>
+  expect.poll(async () => {
+    const f = page.frames().find((x) => x.url() === "about:srcdoc");
+    return f ? await f.title().catch(() => "") : "";
+  }, { timeout });
+
 async function waitForGame(page: Page) {
   await page.waitForFunction(() => (window as unknown as { __gd: { type: string }[] }).__gd.some((m) => m.type === "gamedeck:loaded"), null, { timeout: 45_000 });
 }
@@ -93,7 +150,7 @@ test("adds an HTML5 game from a .zip, plays it offline and keeps it after a relo
   await page.waitForTimeout(800);
   // The game tried to reach api.github.com: the player frame's policy stops it before it leaves the browser.
   expect(githubHits).toBe(0);
-  await expect(page.frameLocator("iframe").locator("title")).not.toHaveText("REACHED GITHUB");
+  await gameTitle(page).toBe("Test Square");
   await expect(page.getByRole("button", { name: /1 blocked|issue/ })).toBeVisible();
 
   // Screenshot → cover.
@@ -170,6 +227,48 @@ test("adds a NES ROM and a folder, edits, downloads and removes added games", as
   await expect(page.getByText("You haven't added any games.")).toBeVisible();
 });
 
+test("adds a Unity WebGL export from a .zip and unpacks its Brotli and gzip files", async ({ page }) => {
+  await open(page, "/add");
+  const zip = zipSync(Object.fromEntries(Object.entries(unityFiles("WebGL Build/")).map(([k, v]) => [k, new Uint8Array(v)])));
+  await page.getByTestId("add-file-input").setInputFiles({ name: "brick-bounce.zip", mimeType: "application/zip", buffer: Buffer.from(zip) });
+  await expect(page.getByLabel("Title")).toHaveValue("Brick Bounce");
+  await expect(page.getByText("Unity WebGL game", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Developer")).toHaveValue("Tester");
+  await page.getByRole("radio", { name: "I made this game" }).check();
+  await page.getByRole("button", { name: "Add to GameDeck" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Brick Bounce" })).toBeVisible();
+  await expect(page.getByText("Unity WebGL game, runs in your browser")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Unity", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /Play now/ }).click();
+  await waitForGame(page);
+  await gameTitle(page).toBe(UNITY_OK);
+  await expect(page.getByText("Unity WebGL", { exact: true })).toBeVisible();
+
+  // A Unity project that hasn't been exported is explained.
+  await page.goto(`${URL}#/add`);
+  const project = zipSync({ "MyGame/Assets/Scenes/Main.unity": new Uint8Array([1]), "MyGame/ProjectSettings/ProjectVersion.txt": new TextEncoder().encode("m_EditorVersion: 6000.0.1f1"), "MyGame/Assets/WebGLTemplates/T/index.html": new TextEncoder().encode("<html></html>") });
+  await page.getByTestId("add-file-input").setInputFiles({ name: "MyGame.zip", mimeType: "application/zip", buffer: Buffer.from(project) });
+  await expect(page.getByText(/This is a Unity project, not a WebGL export/)).toBeVisible();
+});
+
+test("keeps a game's IndexedDB data between visits", async ({ page }) => {
+  await open(page, "/add");
+  await page.getByTestId("add-file-input").setInputFiles({ name: "idb-counter.html", mimeType: "text/html", buffer: Buffer.from(IDB_HTML) });
+  await page.getByLabel("Title").fill("IDB Counter");
+  await page.getByRole("radio", { name: "I made this game" }).check();
+  await page.getByRole("button", { name: "Add to GameDeck" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "IDB Counter" })).toBeVisible();
+  await page.getByRole("button", { name: /Play now/ }).click();
+  await gameTitle(page).toBe("IDB 1 bytes");
+  await page.waitForTimeout(800); // the save is written shortly after the change
+  await page.getByRole("button", { name: /Exit/ }).click();
+  await page.getByRole("button", { name: /Play (now|again)/ }).click();
+  await gameTitle(page).toBe("IDB 2 bytes");
+  await page.waitForTimeout(800);
+  await page.reload();
+  await gameTitle(page).toBe("IDB 3 bytes");
+});
+
 /* ───────────── GitHub (mocked) ───────────── */
 
 const json = (route: Route, body: unknown, status = 200) =>
@@ -218,6 +317,10 @@ async function mockGithub(page: Page) {
     if (p === "/repos/tester/no-license") return json(route, repo("no-license", { license: null }));
     if (p === "/repos/tester/no-license/branches") return json(route, [{ name: "main", commit: { sha: "c".repeat(40) } }]);
     if (p === `/repos/tester/no-license/git/trees/${"c".repeat(40)}`) return json(route, { truncated: false, tree: [{ path: "index.html", type: "blob", size: 10 }] });
+    if (p === "/repos/tester/unity-bounce") return json(route, repo("unity-bounce", { topics: [], language: "C#", description: "A small Unity game" }));
+    if (p === "/repos/tester/unity-bounce/branches") return json(route, [{ name: "main", commit: { sha: "e".repeat(40) } }, { name: "gh-pages", commit: { sha: "f".repeat(40) } }]);
+    if (p === `/repos/tester/unity-bounce/git/trees/${"e".repeat(40)}`) return json(route, { truncated: false, tree: [{ path: "Assets/Scenes/Main.unity", type: "blob", size: 10 }, { path: "ProjectSettings/ProjectVersion.txt", type: "blob", size: 10 }, { path: "LICENSE", type: "blob", size: 300 }] });
+    if (p === `/repos/tester/unity-bounce/git/trees/${"f".repeat(40)}`) return json(route, { truncated: false, tree: Object.entries(unityFiles()).map(([path, b]) => ({ path, type: "blob", size: b.length })) });
     if (p === "/repos/tester/gb-thing") return json(route, repo("gb-thing", { topics: ["gameboy", "homebrew"], language: "Assembly", description: "A Game Boy homebrew game" }));
     if (p === "/repos/tester/gb-thing/branches") return json(route, [{ name: "main", commit: { sha: "d".repeat(40) } }]);
     if (p === `/repos/tester/gb-thing/git/trees/${"d".repeat(40)}`) return json(route, { truncated: false, tree: [{ path: "README.md", type: "blob", size: 20 }, { path: "LICENSE", type: "blob", size: 300 }, { path: "src/main.asm", type: "blob", size: 100 }] });
@@ -226,8 +329,13 @@ async function mockGithub(page: Page) {
     return json(route, { message: "Not Found" }, 404);
   });
   await page.route("https://raw.githubusercontent.com/**", (route) => {
-    const p = new globalThis.URL(route.request().url()).pathname;
+    const p = decodeURIComponent(new globalThis.URL(route.request().url()).pathname);
     raws.push(p);
+    const unity = p.match(new RegExp(`^/tester/unity-bounce/${"f".repeat(40)}/(.+)$`));
+    if (unity) {
+      const body = unityFiles()[unity[1]];
+      return body ? file(route, body, "application/octet-stream") : route.fulfill({ status: 404, body: "", headers: { "access-control-allow-origin": "*" } });
+    }
     if (p.endsWith("/LICENSE")) return file(route, MIT);
     if (p.endsWith("/README.md")) return file(route, p.includes("gb-thing") ? "# GB Thing\n\nA small Game Boy game about things." : "# Sky Hop\n\nHop between clouds and collect stars in this little browser game.\n\n![Gameplay](img/shot.png)\n\n## Controls\n\n- Arrow keys: move\n- Space: jump\n\n<script>alert(1)</script>\n");
     if (p.endsWith("/img/shot.png")) return file(route, PNG, "image/png");
@@ -238,17 +346,19 @@ async function mockGithub(page: Page) {
   return raws;
 }
 
-test("adds a game from a GitHub link after checking its license", async ({ page }) => {
+test("adds a game from a GitHub link", async ({ page }) => {
   const raws = await mockGithub(page);
   await open(page, "/add?from=github");
 
-  // No license: refused, with the way to add your own game instead.
+  // A repository without a license can be added too; licenses aren't checked or shown.
   await page.getByLabel("GitHub repository link").fill("https://github.com/tester/no-license");
   await page.getByRole("button", { name: "Check repository" }).click();
-  await expect(page.getByText(/tester\/no-license can't be added from GitHub: No license found/)).toBeVisible();
-  await expect(page.getByText(/add its files from your computer instead/)).toBeVisible();
+  await expect(page.getByLabel("Title")).toHaveValue("No License");
+  await expect(page.getByText("License", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Download and add/ })).toBeEnabled();
+  await page.getByRole("button", { name: "Start over" }).click();
 
-  // Licensed, with a gh-pages build.
+  // A gh-pages build.
   await page.getByLabel("GitHub repository link").fill("github.com/tester/sky-hop");
   await page.getByRole("button", { name: "Check repository" }).click();
   await expect(page.getByLabel("Title")).toHaveValue("Sky Hop");
@@ -264,7 +374,10 @@ test("adds a game from a GitHub link after checking its license", async ({ page 
   await expect(page.getByRole("heading", { level: 1, name: "Sky Hop" })).toBeVisible();
   expect(raws).toContain(`/tester/sky-hop/${"b".repeat(40)}/index.html`);
   expect(raws.some((r) => r.endsWith("art.psd"))).toBe(false);
-  await expect(page.getByText(/Its license allows copying; GameDeck checked it/)).toBeVisible();
+  // The license was checked before adding, but game pages don't show license details.
+  await expect(page.getByText(/Its license allows copying/)).toHaveCount(0);
+  await expect(page.getByText("MIT License")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "License text" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "tester/sky-hop" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "Space" })).toBeVisible(); // controls from the README
   // README HTML is sanitized: no script survives.
@@ -286,4 +399,18 @@ test("adds a GitHub game whose ROM is only in a release, from the downloaded fil
   await expect(page.getByRole("heading", { level: 1, name: "GB Thing" })).toBeVisible();
   await page.getByRole("button", { name: /Play now/ }).click();
   await waitForGame(page);
+});
+
+test("adds a Unity WebGL game from a GitHub link", async ({ page }) => {
+  await mockGithub(page);
+  await open(page, "/add?from=github");
+  await page.getByLabel("GitHub repository link").fill("https://github.com/tester/unity-bounce");
+  await page.getByRole("button", { name: "Check repository" }).click();
+  await expect(page.getByText("Unity WebGL game", { exact: true })).toBeVisible();
+  await expect(page.getByText("gh-pages · fffffff")).toBeVisible();
+  await page.getByRole("button", { name: /Download and add/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.getByRole("button", { name: /Play now/ }).click();
+  await waitForGame(page);
+  await gameTitle(page).toBe(UNITY_OK);
 });

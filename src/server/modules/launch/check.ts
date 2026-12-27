@@ -112,7 +112,8 @@ export async function checkLaunch(gameId: string, log: Log = () => {}): Promise<
     if (g.kind === "retro") {
       await page.click("#start", { timeout: 5000 }).catch(() => {});
     }
-    await page.waitForTimeout(g.kind === "retro" ? 3500 : 4000);
+    // Unity loads and unpacks its engine and data first.
+    await page.waitForTimeout(g.kind === "retro" ? 3500 : g.adapter === "unity-webgl" ? 12000 : 4000);
     const rendered = await page.evaluate(() => {
       const canvases = Array.from(document.querySelectorAll("canvas")).filter((c) => c.width > 32 && c.height > 32);
       const text = (document.body?.innerText ?? "").trim().length;
@@ -149,7 +150,7 @@ export async function captureScreenshots(gameId: string, log: Log = () => {}, co
     await page.goto(`${origin}/${entryPath(g.launchConfig)}`, { waitUntil: "load", timeout: 45_000 });
     if (isRetro) await page.click("#start", { timeout: 5000 }).catch(() => {});
     const seen = new Set<string>();
-    const schedule = [2500, 4000, 6000, 8000];
+    const schedule = g.adapter === "unity-webgl" ? [12000, 5000, 6000, 8000] : [2500, 4000, 6000, 8000];
     for (let i = 0; i < schedule.length && saved.length < count; i++) {
       await page.waitForTimeout(schedule[i]);
       if (i === 1) {

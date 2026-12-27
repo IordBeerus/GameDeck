@@ -110,7 +110,7 @@ export function StorePage() {
           <Plus className="h-9 w-9 text-[#f3e0a9]" aria-hidden />
           <span>
             <span className="block text-[16px] text-white">Add a game</span>
-            <span className="block text-[12px] text-gd-text">From your computer or a GitHub link. HTML5 games and NES or Game Boy ROMs.</span>
+            <span className="block text-[12px] text-gd-text">From your computer or a GitHub link: HTML5, Unity WebGL, NES and Game Boy games.</span>
           </span>
         </Link>
       </section>

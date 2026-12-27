@@ -330,18 +330,19 @@ export const actions = {
 };
 
 /* ───────────── per-game saves (the game's own localStorage and cookies) ───────────── */
-export type GameSave = { local: Record<string, string>; cookies: Record<string, string> };
+/** A game's own storage: localStorage, cookies and (serialized) IndexedDB databases. */
+export type GameSave = { local: Record<string, string>; cookies: Record<string, string>; idb?: string | null };
 export function readSave(slug: string): GameSave {
   try {
     const v = JSON.parse(read(SAVE_PREFIX + slug) ?? "null");
-    if (v && typeof v === "object") return { local: v.local ?? {}, cookies: v.cookies ?? {} };
+    if (v && typeof v === "object") return { local: v.local ?? {}, cookies: v.cookies ?? {}, idb: typeof v.idb === "string" ? v.idb : null };
   } catch {
     /* ignore */
   }
   return { local: {}, cookies: {} };
 }
 export function writeSave(slug: string, data: GameSave) {
-  const empty = !Object.keys(data.local).length && !Object.keys(data.cookies).length;
+  const empty = !Object.keys(data.local).length && !Object.keys(data.cookies).length && !data.idb;
   write(SAVE_PREFIX + slug, empty ? null : JSON.stringify(data));
 }
 export function hasSave(slug: string) {

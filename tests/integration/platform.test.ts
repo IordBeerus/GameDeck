@@ -4,7 +4,9 @@
  * play sessions → reviews → discussions → friends & messages → recommendations.
  */
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import zlib from "node:zlib";
 import { eq, sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -19,6 +21,7 @@ import { createDiscussion, listReviews, replyToDiscussion, upsertReview, voteRev
 import { listFriends, respondToRequest, sendFriendRequest, sendMessage, thread } from "@/server/modules/social";
 import { recommend } from "@/server/modules/recommendations";
 import { publishReadiness, setGameStatus } from "@/server/modules/admin";
+import { unpackUnityBuild } from "@/server/modules/launch/install";
 import { createSubmission, listSubmissions, parseRepoInput, processSubmission, SUBMISSIONS_PER_DAY } from "@/server/modules/submissions";
 
 const run = process.env.DATABASE_URL_TEST ? describe : describe.skip;
@@ -63,11 +66,11 @@ run("GameDeck platform (integration)", () => {
     await expect(setGameStatus(admin, gameId, "approved")).rejects.toThrow(/Publishing requirements/);
     const g = await db.query.game.findFirst({ where: eq(schema.game.id, gameId), with: { repository: true } });
     const missing = publishReadiness(g!, g!.repository).filter((i) => !i.ok).map((i) => i.key);
-    expect(missing).toEqual(expect.arrayContaining(["licenseApproved", "build"]));
-    // simulate a reviewed license and an installed, tested build
+    expect(missing).toEqual(["build"]);
+    // simulate an installed, tested build
     const [v] = await db.select().from(schema.gameVersion).where(eq(schema.gameVersion.gameId, gameId));
     await db.update(schema.gameVersion).set({ buildStatus: "installed", buildDir: "/tmp/x" }).where(eq(schema.gameVersion.id, v.id));
-    await db.update(schema.game).set({ licenseApproved: true, currentVersionId: v.id, launchStatus: "ok" }).where(eq(schema.game.id, gameId));
+    await db.update(schema.game).set({ currentVersionId: v.id, launchStatus: "ok" }).where(eq(schema.game.id, gameId));
     await setGameStatus(admin, gameId, "approved");
     invalidateCatalog();
     expect((await listGames()).total).toBe(1);
@@ -87,28 +90,61 @@ run("GameDeck platform (integration)", () => {
     expect(retro.items.find((i) => i.title === "Tobu Tobu Girl")!.playable).toBe(false);
   });
 
-  it("keeps an administrator's license confirmation across syncs until the license text changes", async () => {
-    // Breakout is MIT, but its LICENSE also says the sound effects are CC BY-ND: the automatic check flags it.
+  it("doesn't hold games back because of their license", async () => {
+    // Breakout's LICENSE says its sound effects are CC BY-ND. The license is recorded, but it doesn't keep a playable game out of review.
     const discovered = await ingestSnapshot(snap("jakesgordon/javascript-breakout"), { enqueueInstall: false });
-    expect(discovered.status).toBe("discovered");
-    let repo = await db.query.repository.findFirst({ where: eq(schema.repository.fullName, "jakesgordon/javascript-breakout") });
-    expect(repo!.licenseCheck!.permitsRedistribution).toBe(false);
+    expect(discovered.status).toBe("pending_review");
+    const repo = await db.query.repository.findFirst({ where: eq(schema.repository.fullName, "jakesgordon/javascript-breakout") });
+    expect(repo!.licenseSpdx).toBeTruthy();
 
-    // Curation is an administrator decision.
     const curatedRun = await ingestSnapshot(snap("jakesgordon/javascript-breakout"), { curation: cur("jakesgordon/javascript-breakout"), enqueueInstall: false });
     expect(curatedRun.status).toBe("approved");
-    repo = await db.query.repository.findFirst({ where: eq(schema.repository.fullName, "jakesgordon/javascript-breakout") });
-    expect(repo!.licenseCheck).toMatchObject({ source: "admin", permitsRedistribution: true, spdx: "MIT" });
 
-    // A later sync with the same license text keeps the confirmation and the game stays published.
-    const refreshed = await ingestSnapshot(snap("jakesgordon/javascript-breakout"), { enqueueInstall: false });
-    expect(refreshed.status).toBe("approved");
-
-    // If the license text changes, the automatic check applies again and the game goes back to review.
+    // A changed license text no longer sends a published game back to review.
     const changed = { ...snap("jakesgordon/javascript-breakout"), licenseText: `${snap("jakesgordon/javascript-breakout").licenseText}\nLevel art is for non-commercial use only.` };
     const rechecked = await ingestSnapshot(changed, { enqueueInstall: false });
-    expect(rechecked.status).toBe("pending_review");
+    expect(rechecked.status).toBe("approved");
+    const g = await db.query.game.findFirst({ where: eq(schema.game.id, rechecked.gameId) });
+    expect(g!.attribution).not.toMatch(/License/);
     await db.delete(schema.game).where(eq(schema.game.id, rechecked.gameId));
+    invalidateCatalog();
+  });
+
+  it("sends Unity WebGL exports to review and unpacks their compressed build files", async () => {
+    const files = (...paths: string[]) => paths.map((p) => ({ path: p, size: 100 }));
+    const unity: RepoSnapshot = {
+      ...snap("QuinnPainter/CrossConnect"),
+      githubId: 999100, fullName: "someone/unity-game", name: "unity-game", owner: "someone", htmlUrl: "https://github.com/someone/unity-game",
+      language: "C#", topics: [], description: "A small Unity game", readme: null, releases: [], hasPages: true, defaultBranch: "main",
+      trees: {
+        main: files("Assets/Scenes/Main.unity", "ProjectSettings/ProjectVersion.txt"),
+        "gh-pages": files("index.html", "Build/Game.loader.js", "Build/Game.framework.js.br", "Build/Game.wasm.br", "Build/Game.data.gz", "TemplateData/style.css"),
+      },
+      heads: { main: { sha: "a".repeat(40), date: null }, "gh-pages": { sha: "b".repeat(40), date: null } },
+    };
+    const r = await ingestSnapshot(unity, { enqueueInstall: false });
+    expect(r.status).toBe("pending_review");
+    expect(r.classification).toMatchObject({ kind: "html5", platform: "web", adapter: "unity-webgl" });
+    const g = await db.query.game.findFirst({ where: eq(schema.game.id, r.gameId) });
+    expect(g!.launchConfig).toMatchObject({ type: "html5", ref: "gh-pages", path: "", entry: "index.html", engine: "unity" });
+    expect(g!.browserCompat).toMatchObject({ webgl: true, wasm: true });
+    const tags = await db.select({ name: schema.tag.name }).from(schema.gameTag).innerJoin(schema.tag, eq(schema.tag.id, schema.gameTag.tagId)).where(eq(schema.gameTag.gameId, r.gameId));
+    expect(tags.map((t) => t.name)).toContain("Unity");
+
+    // Builds made without "decompression fallback" are unpacked at install; .unityweb files are Unity's own business.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gd-unity-"));
+    fs.mkdirSync(path.join(dir, "Build"));
+    const wasm = Buffer.from([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]);
+    fs.writeFileSync(path.join(dir, "Build/Game.wasm.br"), zlib.brotliCompressSync(wasm));
+    fs.writeFileSync(path.join(dir, "Build/Game.data.gz"), zlib.gzipSync(Buffer.from("UnityWebData1.0")));
+    const unityweb = zlib.gzipSync(Buffer.from("framework"));
+    fs.writeFileSync(path.join(dir, "Build/Game.framework.js.unityweb"), unityweb);
+    expect(await unpackUnityBuild(dir)).toBe(2);
+    expect(fs.readFileSync(path.join(dir, "Build/Game.wasm.br"))).toEqual(wasm);
+    expect(fs.readFileSync(path.join(dir, "Build/Game.data.gz")).toString()).toBe("UnityWebData1.0");
+    expect(fs.readFileSync(path.join(dir, "Build/Game.framework.js.unityweb"))).toEqual(unityweb);
+    fs.rmSync(dir, { recursive: true, force: true });
+    await db.delete(schema.game).where(eq(schema.game.id, r.gameId));
     invalidateCatalog();
   });
 
@@ -227,12 +263,17 @@ run("GameDeck platform (integration)", () => {
     expect(crossConnect!.status).toBe("pending_review");
     expect(crossConnect!.reviewNotes).toContain("@submitter");
 
-    // A repository without a license can't be added, and the player is told why.
+    // A repository without a license still goes to review.
     const unlicensed = { ...snap("QuinnPainter/CrossConnect"), githubId: 999001, fullName: "someone/unlicensed-game", name: "unlicensed-game", owner: "someone", htmlUrl: "https://github.com/someone/unlicensed-game", licenseSpdx: null, licenseText: null };
-    const bad = await createSubmission(user, "someone/unlicensed-game");
-    const badChecked = await processSubmission(bad.submission!.id, async () => unlicensed);
+    const noLicense = await createSubmission(user, "someone/unlicensed-game");
+    expect((await processSubmission(noLicense.submission!.id, async () => unlicensed))!.status).toBe("in_review");
+
+    // A repository with nothing GameDeck can play can't be added, and the player is told why.
+    const noBuild = { ...snap("SimonLarsen/tobutobugirl"), githubId: 999002, fullName: "someone/no-build-game", name: "no-build-game", owner: "someone", htmlUrl: "https://github.com/someone/no-build-game", description: null, readme: null };
+    const bad = await createSubmission(user, "someone/no-build-game");
+    const badChecked = await processSubmission(bad.submission!.id, async () => noBuild);
     expect(badChecked!.status).toBe("not_eligible");
-    expect(badChecked!.message).toMatch(/license/i);
+    expect(badChecked!.message).toMatch(/ROM|build/);
 
     // A repository that doesn't exist.
     const gone = await createSubmission(user, "someone/missing");
@@ -243,7 +284,7 @@ run("GameDeck platform (integration)", () => {
     const mine = await listSubmissions(user);
     expect(mine.find((x) => x.id === ok.submission!.id)!.status).toBe("approved");
     const notes = await db.select().from(schema.notification).where(eq(schema.notification.userId, user.id));
-    expect(notes.map((n) => n.title)).toEqual(expect.arrayContaining(["CrossConnect is now on GameDeck", "Unlicensed Game can't be added", "someone/missing couldn't be checked"]));
+    expect(notes.map((n) => n.title)).toEqual(expect.arrayContaining(["CrossConnect is now on GameDeck", "Unlicensed Game is waiting for review", "No Build Game can't be added", "someone/missing couldn't be checked"]));
 
     // At most five submissions a day.
     for (let i = (await listSubmissions(user)).length; i < SUBMISSIONS_PER_DAY; i++) await createSubmission(user, `someone/extra-${i}`);

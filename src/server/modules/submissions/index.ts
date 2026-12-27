@@ -1,6 +1,6 @@
 /**
  * Game submissions: a signed-in user suggests a GitHub repository. The repository goes through the
- * same pipeline as discovered games (snapshot, classification, license gate) and, when eligible,
+ * same pipeline as discovered games (snapshot, classification) and, when eligible,
  * waits in the admin review queue. Nothing is published without an administrator.
  */
 import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
@@ -63,7 +63,7 @@ export async function createSubmission(viewer: Viewer, input: string, note = "")
   }
   const [row] = await db.insert(schema.gameSubmission).values({ userId: viewer.id, repoFullName: fullName, note: cleanNote }).returning();
   await enqueueJob("process_submission", { submissionId: row.id }, { createdById: viewer.id, maxAttempts: 2 });
-  return { submission: row, duplicate: null, message: "Thanks! GameDeck will check the repository's license and look for a playable build." };
+  return { submission: row, duplicate: null, message: "Thanks! GameDeck will look for a playable build in the repository." };
 }
 
 async function appendReviewNote(gameId: string, viewer: Viewer, note: string) {
@@ -87,11 +87,6 @@ async function setSubmission(id: string, patch: Partial<typeof schema.gameSubmis
 async function ineligibleReason(gameId: string) {
   const g = await db.query.game.findFirst({ where: eq(schema.game.id, gameId), with: { repository: true } });
   if (!g) return "The repository couldn't be checked.";
-  const lic = g.repository.licenseCheck;
-  if (!lic?.permitsRedistribution) {
-    const what = lic?.spdx ? `Its license (${lic.spdx}) doesn't allow GameDeck to host it` : "It has no license GameDeck can recognize, so GameDeck may not host it";
-    return `${what}. ${lic?.notes?.[0] ?? ""}`.trim();
-  }
   if (g.adapter === "none") return g.launchError ?? "GameDeck couldn't find a build it can play: an HTML5 game with its own index.html, or an NES / Game Boy ROM.";
   return "The repository doesn't meet GameDeck's requirements.";
 }

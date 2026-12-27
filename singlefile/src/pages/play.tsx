@@ -9,10 +9,14 @@ import { addUserScreenshot } from "../usergames";
 /* Saves can arrive after the player has closed (the frame flushes on unload), so they are handled globally. */
 const frameSlugs = new WeakMap<object, string>();
 window.addEventListener("message", (e) => {
-  const d = e.data as { source?: string; type?: string; data?: { local: Record<string, string>; cookies: Record<string, string> } } | null;
+  const d = e.data as { source?: string; type?: string; data?: { local: Record<string, string>; cookies: Record<string, string>; idb?: string | null } } | null;
   if (!d || d.source !== "gamedeck-game" || d.type !== "gamedeck:save" || !e.source) return;
   const slug = frameSlugs.get(e.source);
-  if (slug && d.data) writeSave(slug, { local: d.data.local ?? {}, cookies: d.data.cookies ?? {} });
+  if (slug && d.data) {
+    // A save without an `idb` field keeps the IndexedDB data saved before (the game didn't change it, or it was too large).
+    const idb = "idb" in d.data ? d.data.idb : readSave(slug).idb;
+    writeSave(slug, { local: d.data.local ?? {}, cookies: d.data.cookies ?? {}, idb });
+  }
 });
 
 type Phase = "unpacking" | "starting" | "running" | "error";
@@ -283,7 +287,7 @@ function Player({ game }: { game: Game }) {
           <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Exit</span>
         </button>
         <span className="mx-1 truncate font-bold text-white">{game.title}</span>
-        <span className="hidden text-gd-dim md:inline">{PLATFORM_LABEL[game.platform]}</span>
+        <span className="hidden text-gd-dim md:inline">{game.adapter === "unity-webgl" ? "Unity WebGL" : PLATFORM_LABEL[game.platform]}</span>
         <span className="ml-2 hidden tabular-nums text-gd-muted sm:inline" title="Time played this session">Session {clock(elapsed)}</span>
         <div className="ml-auto flex items-center gap-0.5">
           {gamepad && (

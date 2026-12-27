@@ -24,7 +24,6 @@ export async function BrowseView({ params, title, basePath }: { params: Record<s
     genre: params.genre,
     tag: params.tag,
     platform: params.platform,
-    license: params.license,
     playable: params.playable === "1",
     sort: (params.sort as BrowseFilters["sort"]) ?? (params.q ? "relevance" : "relevance"),
     page: Number(params.page ?? 1),
@@ -44,7 +43,6 @@ export async function BrowseView({ params, title, basePath }: { params: Record<s
     params.genre && { key: "genre", label: facets.genres.find((g) => g.slug === params.genre)?.name ?? params.genre },
     params.tag && { key: "tag", label: facets.tags.find((t) => t.slug === params.tag)?.name ?? params.tag },
     params.platform && { key: "platform", label: params.platform === "retro" ? "Retro" : params.platform === "html5" ? "HTML5" : (PLATFORM_LABEL[params.platform] ?? params.platform) },
-    params.license && { key: "license", label: params.license },
     params.playable === "1" && { key: "playable", label: "Playable in browser" },
   ].filter(Boolean) as { key: string; label: string }[];
 
@@ -86,14 +84,6 @@ export async function BrowseView({ params, title, basePath }: { params: Record<s
             </Link>
           ))}
         </div>
-      </div>
-      <div className="gd-panel rounded-[2px] p-3">
-        <h3 className="mb-2 text-[11px] uppercase tracking-wider text-gd-link">Narrow by license</h3>
-        {facets.licenses.map((l) => (
-          <Link key={l.license} href={href({ license: params.license === l.license ? null : l.license })} className={filterLink(params.license === l.license)} aria-pressed={params.license === l.license}>
-            {l.license} <span className="text-gd-dim">{l.count}</span>
-          </Link>
-        ))}
       </div>
     </div>
   );

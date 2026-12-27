@@ -5,6 +5,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { Readable, Transform } from "node:stream";
+import { brotliDecompressSync, gunzipSync } from "node:zlib";
 import { pipeline } from "node:stream/promises";
 import { eq } from "drizzle-orm";
 import * as tar from "tar";
@@ -83,6 +84,43 @@ export async function extractSubdir(archive: string, dest: string, subPath: stri
   });
 }
 
+/** Git LFS keeps large files outside the repository; downloads then contain small pointer files instead. */
+async function findLfsPointers(dir: string) {
+  const out: string[] = [];
+  for (const f of await walkFiles(dir)) {
+    if (f.size > 200) continue;
+    const head = (await fs.readFile(path.join(dir, f.path), "utf8")).slice(0, 60);
+    if (head.startsWith("version https://git-lfs.github.com/spec/")) out.push(f.path);
+  }
+  return out;
+}
+
+/**
+ * Unity WebGL builds made without "decompression fallback" ship Build/*.gz or *.br files that a web server
+ * must send with a Content-Encoding header. GameDeck unpacks them once at install time and serves the plain
+ * files under the same names (the game host picks the type from the inner extension). `.unityweb` files are
+ * left alone: Unity's own loader unpacks those.
+ */
+export async function unpackUnityBuild(dir: string) {
+  let unpacked = 0;
+  for (const f of await walkFiles(dir)) {
+    if (!/(^|\/)Build\/[^/]+\.(gz|br)$/i.test(f.path)) continue;
+    const file = path.join(dir, f.path);
+    const bytes = await fs.readFile(file);
+    const isGzip = bytes[0] === 0x1f && bytes[1] === 0x8b;
+    let plain: Buffer;
+    try {
+      plain = f.path.toLowerCase().endsWith(".gz") ? (isGzip ? gunzipSync(bytes) : bytes) : brotliDecompressSync(bytes);
+    } catch {
+      continue; // not actually compressed; serve as is
+    }
+    if (plain.length > MAX_BUILD_BYTES) throw new Error(`Build exceeds ${Math.round(MAX_BUILD_BYTES / 1e6)} MB once unpacked`);
+    await fs.writeFile(file, plain);
+    unpacked++;
+  }
+  return unpacked;
+}
+
 export type InstallResult = { buildDir: string; fileCount: number; sizeBytes: number; warnings: string[] };
 
 export async function installBuild(gameId: string, versionId: string, log: Log = () => {}): Promise<InstallResult> {
@@ -113,6 +151,12 @@ export async function installBuild(gameId: string, versionId: string, log: Log =
       await extractSubdir(archive, staging, launch.path);
       const entry = path.join(staging, launch.entry);
       if (!(await fs.stat(entry).catch(() => null))) throw new Error(`Entry file ${launch.path ? `${launch.path}/` : ""}${launch.entry} was not found in the build`);
+      const lfs = await findLfsPointers(staging);
+      if (lfs.length) throw new Error(`${lfs.length} file(s) are stored with Git LFS (${lfs.slice(0, 2).join(", ")}), which GitHub's source downloads don't include`);
+      if (launch.engine === "unity" || g.adapter === "unity-webgl") {
+        const n = await unpackUnityBuild(staging);
+        await log(n ? `Unpacked ${n} compressed Unity build file(s)` : "Unity build needs no unpacking", 60);
+      }
       const html = await fs.readFile(entry, "utf8");
       const external = [...html.matchAll(/<script[^>]+src=["'](https?:)?\/\/([^"'/]+)[^"']*["']/gi)].map((m) => m[2]);
       if (external.length && !env.gameHostAllowExternal) {

@@ -32,7 +32,7 @@ export default async function RetroPage() {
             <p className="text-[12px] font-bold uppercase tracking-[0.3em] text-[#f0c040]">GameDeck Retro Arcade</p>
             <h1 className="mt-2 max-w-xl font-[family-name:var(--font-display)] text-4xl leading-tight text-white md:text-5xl">Homebrew classics and retro-style games, in your browser.</h1>
             <p className="mt-3 max-w-xl text-[15px] text-[#d6c8ff]">
-              Open-source NES and Game Boy homebrew run in built-in emulators (JSNES and WasmBoy) using ROMs their developers publish on GitHub. No commercial ROMs — only games whose licenses allow it.
+              Open-source NES and Game Boy homebrew run in built-in emulators (JSNES and WasmBoy) using ROMs their developers publish on GitHub. No commercial ROMs — only homebrew from its own developers.
             </p>
             <div className="mt-6 flex flex-wrap gap-3 text-[13px] text-[#e6dcff]">
               <span className="flex items-center gap-1.5 rounded-[2px] bg-white/10 px-3 py-1.5"><Monitor className="h-4 w-4" /> {nes.total} NES</span>
@@ -65,7 +65,7 @@ export default async function RetroPage() {
         <p className="text-[12px] text-gd-dim">
           Emulators: <a className="gd-link" href="https://github.com/bfirsh/jsnes" target="_blank" rel="noreferrer">JSNES</a> (Apache-2.0) and{" "}
           <a className="gd-link" href="https://github.com/torch2424/wasmboy" target="_blank" rel="noreferrer">WasmBoy</a> (GPL-3.0-or-later, served unmodified). See{" "}
-          <Link className="gd-link" href="/about#licenses">licenses</Link>.
+          <Link className="gd-link" href="/about#attribution">attribution</Link>.
         </p>
       </PageContainer>
     </div>

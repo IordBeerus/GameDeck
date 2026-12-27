@@ -13,3 +13,6 @@ export const extOf = (p: string) => {
   return base.includes(".") ? base.slice(base.lastIndexOf(".") + 1).toLowerCase() : "";
 };
 export const mimeOf = (p: string) => MIME[extOf(p)] ?? "application/octet-stream";
+
+/** Type of a Unity build file whose .gz/.br compression GameDeck already removed (e.g. game.wasm.br → application/wasm). */
+export const unpackedMimeOf = (p: string) => (/\.(gz|br)$/i.test(p) ? mimeOf(p.replace(/\.(gz|br)$/i, "")) : mimeOf(p));

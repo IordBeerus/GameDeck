@@ -171,13 +171,32 @@
       return setAttrNS.call(this, ns, name, value);
     };
 
+    // Inside the player, document.URL and location.href are "about:srcdoc", which can't be a base for
+    // new URL(...) (Unity's loader does new URL(streamingAssetsUrl, document.URL)). Use the game's base instead.
+    var RealURL = window.URL;
+    if (RealURL && !RealURL.__gamedeck) {
+      var GameURL = class extends RealURL {
+        constructor(url, base) {
+          if (base !== undefined && /^about:(srcdoc|blank)/i.test(String(base))) base = document.baseURI;
+          if (base === undefined) super(url);
+          else super(url, base);
+        }
+      };
+      GameURL.__gamedeck = true;
+      try { window.URL = GameURL; } catch (e) {}
+    }
+
     var realFetch = window.fetch;
     window.fetch = function (input, init) {
       var url = typeof input === "string" || input instanceof URL ? String(input) : input && input.url;
       var e = lookup(url);
       if (e) {
-        var body = e.mime === "text/css" ? rewriteCss(text(e), e.path) : e.bytes;
-        return Promise.resolve(new Response(body, { status: 200, headers: { "Content-Type": e.mime } }));
+        var css = e.mime === "text/css";
+        var body = css ? rewriteCss(text(e), e.path) : e.bytes;
+        var headers = { "Content-Type": e.mime };
+        // Loaders such as Unity's read Content-Length to show progress.
+        if (!css) headers["Content-Length"] = String(e.bytes.length);
+        return Promise.resolve(new Response(body, { status: 200, headers: headers }));
       }
       return realFetch.apply(this, arguments);
     };
@@ -243,6 +262,7 @@
 
   /* ── storage ─────────────────────────────── */
   var saved = { local: {}, cookies: {} };
+  var idbSnapshot = null; // set by the IndexedDB stand-in: returns its databases, serialized, for saving
   var saveTimer = null;
   function scheduleSave() {
     clearTimeout(saveTimer);
@@ -250,7 +270,12 @@
   }
   function flushSave() {
     clearTimeout(saveTimer);
-    post({ type: "gamedeck:save", data: { local: saved.local, cookies: saved.cookies } });
+    var data = { local: saved.local, cookies: saved.cookies };
+    if (idbSnapshot) {
+      var idb = idbSnapshot();
+      if (idb !== undefined) data.idb = idb;
+    }
+    post({ type: "gamedeck:save", data: data });
   }
   function makeStorage(data, persist) {
     var api = {
@@ -304,16 +329,26 @@
     } catch (e) {}
   }
 
-  /* ── IndexedDB (denied on opaque origins): a small in-memory stand-in ───── */
-  function installIndexedDB() {
+  /* ── IndexedDB (denied on opaque origins): an in-memory stand-in, kept with the game's save ───── */
+  // Covers what games and engines use: object stores, indexes (Emscripten's IDBFS for Unity saves,
+  // Unity's build cache), cursors and key ranges. Databases are saved with the game's other storage,
+  // except Unity's download cache, which would only duplicate the build.
+  var IDB_SKIP = /^(UnityCache|__gamedeck_probe)$/;
+  var IDB_MAX_CHARS = 4000000;
+  function installIndexedDB(initial) {
+    // Cache Storage throws on opaque origins; report it as missing so engines (Unity) skip their download cache.
+    try { void window.caches; } catch (e) {
+      try { Object.defineProperty(window, "caches", { configurable: true, get: function () { return undefined; } }); } catch (e2) {}
+    }
     try {
       var probe = window.indexedDB && window.indexedDB.open("__gamedeck_probe");
       if (probe) return; // real IndexedDB works
     } catch (e) {}
     var dbs = Object.create(null);
+    var tooBig = false;
     function later(fn) { setTimeout(fn, 0); }
     function fire(target, type, extra) {
-      var ev = { type: type, target: target, currentTarget: target };
+      var ev = { type: type, target: target, currentTarget: target, preventDefault: function () {}, stopPropagation: function () {} };
       for (var k in extra || {}) ev[k] = extra[k];
       if (typeof target["on" + type] === "function") target["on" + type](ev);
       (target._l && target._l[type] || []).forEach(function (fn) { fn(ev); });
@@ -323,13 +358,34 @@
     Target.prototype.addEventListener = function (t, fn) { (this._l[t] = this._l[t] || []).push(fn); };
     Target.prototype.removeEventListener = function (t, fn) { this._l[t] = (this._l[t] || []).filter(function (f) { return f !== fn; }); };
     function names(obj) {
-      var list = Object.keys(obj);
+      var list = Object.keys(obj || {}).sort();
       list.contains = function (n) { return list.indexOf(n) >= 0; };
       list.item = function (i) { return list[i]; };
       return list;
     }
     function keyStr(k) { return typeof k + ":" + (k instanceof Date ? k.getTime() : Array.isArray(k) ? JSON.stringify(k) : String(k)); }
     function clone(v) { try { return structuredClone(v); } catch (e) { return v; } }
+    function prop(v, path) { return String(path).split(".").reduce(function (o, k) { return o == null ? undefined : o[k]; }, v); }
+    function keyOf(v, keyPath) { return Array.isArray(keyPath) ? keyPath.map(function (p) { return prop(v, p); }) : prop(v, keyPath); }
+    function rank(k) { return typeof k === "number" ? 1 : k instanceof Date ? 2 : typeof k === "string" ? 3 : k instanceof ArrayBuffer || ArrayBuffer.isView(k) ? 4 : Array.isArray(k) ? 5 : 6; }
+    function cmp(a, b) {
+      var ra = rank(a), rb = rank(b);
+      if (ra !== rb) return ra - rb;
+      if (ra === 2) { a = a.getTime(); b = b.getTime(); }
+      if (ra === 5) { for (var i = 0; i < Math.min(a.length, b.length); i++) { var c = cmp(a[i], b[i]); if (c) return c; } return a.length - b.length; }
+      if (ra === 4) { a = String(new Uint8Array(a.buffer || a)); b = String(new Uint8Array(b.buffer || b)); }
+      return a < b ? -1 : a > b ? 1 : 0;
+    }
+    function inRange(key, range) {
+      if (range === undefined || range === null) return true;
+      if (range && typeof range.includes === "function") { try { return range.includes(key); } catch (e) { return false; } }
+      if (range && ("lower" in range || "upper" in range)) {
+        if (range.lower !== undefined) { var lo = cmp(key, range.lower); if (lo < 0 || (lo === 0 && range.lowerOpen)) return false; }
+        if (range.upper !== undefined) { var hi = cmp(key, range.upper); if (hi > 0 || (hi === 0 && range.upperOpen)) return false; }
+        return true;
+      }
+      return cmp(key, range) === 0;
+    }
     function Request(tx, source) { Target.call(this); this.transaction = tx; this.source = source; this.readyState = "pending"; this.result = undefined; this.error = null; }
     Request.prototype = Object.create(Target.prototype);
     function Tx(db, stores, mode) { Target.call(this); this.db = db; this.mode = mode || "readonly"; this.error = null; this._pending = 0; this._done = false; this.objectStoreNames = names(stores.reduce(function (o, n) { o[n] = 1; return o; }, {})); var self = this; later(function () { self._maybeComplete(); }); }
@@ -339,8 +395,8 @@
       if (!data) throw new DOMException("No object store named " + name, "NotFoundError");
       return new Store(this, name, data);
     };
-    Tx.prototype._req = function (store, fn) {
-      var req = new Request(this, store);
+    Tx.prototype._req = function (source, fn) {
+      var req = new Request(this, source);
       var self = this;
       this._pending++;
       later(function () {
@@ -354,36 +410,54 @@
     Tx.prototype._maybeComplete = function () {
       var self = this;
       if (this._done || this._pending) return;
-      later(function () { if (!self._done && !self._pending) { self._done = true; fire(self, "complete"); } });
+      later(function () {
+        if (!self._done && !self._pending) {
+          self._done = true;
+          fire(self, "complete");
+          if (self.mode !== "readonly") changed();
+        }
+      });
     };
     Tx.prototype.abort = function () { this._done = true; fire(this, "abort"); };
     Tx.prototype.commit = function () {};
-    function Store(tx, name, data) { this.transaction = tx; this.name = name; this._d = data; this.keyPath = data.keyPath; this.autoIncrement = data.autoIncrement; this.indexNames = names({}); }
+    function Store(tx, name, data) { this.transaction = tx; this.name = name; this._d = data; this.keyPath = data.keyPath; this.autoIncrement = data.autoIncrement; this.indexNames = names(data.indexes); }
     Store.prototype._key = function (value, key) {
       if (key !== undefined) return key;
-      if (this.keyPath) return value[this.keyPath];
+      if (this.keyPath) {
+        var k = keyOf(value, this.keyPath);
+        if (k === undefined && this.autoIncrement) { k = ++this._d.seq; if (typeof this.keyPath === "string") value[this.keyPath] = k; }
+        return k;
+      }
       if (this.autoIncrement) return ++this._d.seq;
       throw new DOMException("A key is required", "DataError");
     };
-    Store.prototype.put = function (value, key) { var s = this; return this.transaction._req(this, function () { var k = s._key(value, key); s._d.rows[keyStr(k)] = { k: k, v: clone(value) }; return k; }); };
-    Store.prototype.add = Store.prototype.put;
-    Store.prototype.get = function (key) { var s = this; return this.transaction._req(this, function () { var r = s._d.rows[keyStr(key)]; return r ? clone(r.v) : undefined; }); };
-    Store.prototype.delete = function (key) { var s = this; return this.transaction._req(this, function () { delete s._d.rows[keyStr(key)]; }); };
+    Store.prototype._rows = function () { var r = this._d.rows; return Object.keys(r).map(function (k) { return r[k]; }).sort(function (a, b) { return cmp(a.k, b.k); }); };
+    Store.prototype.put = function (value, key) { var s = this; return this.transaction._req(this, function () { var k = s._key(value, key); if (typeof k === "number" && k > s._d.seq) s._d.seq = Math.floor(k); s._d.rows[keyStr(k)] = { k: k, v: clone(value) }; return k; }); };
+    Store.prototype.add = function (value, key) { var s = this; return this.transaction._req(this, function () { var k = s._key(value, key); if (s._d.rows[keyStr(k)]) throw new DOMException("Key already exists", "ConstraintError"); s._d.rows[keyStr(k)] = { k: k, v: clone(value) }; return k; }); };
+    Store.prototype.get = function (key) { var s = this; return this.transaction._req(this, function () { var hit = s._rows().find(function (r) { return inRange(r.k, key); }); return hit ? clone(hit.v) : undefined; }); };
+    Store.prototype.getKey = function (key) { var s = this; return this.transaction._req(this, function () { var hit = s._rows().find(function (r) { return inRange(r.k, key); }); return hit ? hit.k : undefined; }); };
+    Store.prototype.delete = function (key) { var s = this; return this.transaction._req(this, function () { s._rows().forEach(function (r) { if (inRange(r.k, key)) delete s._d.rows[keyStr(r.k)]; }); }); };
     Store.prototype.clear = function () { var s = this; return this.transaction._req(this, function () { s._d.rows = {}; }); };
-    Store.prototype.count = function () { var s = this; return this.transaction._req(this, function () { return Object.keys(s._d.rows).length; }); };
-    Store.prototype.getAll = function () { var s = this; return this.transaction._req(this, function () { return Object.keys(s._d.rows).map(function (k) { return clone(s._d.rows[k].v); }); }); };
-    Store.prototype.getAllKeys = function () { var s = this; return this.transaction._req(this, function () { return Object.keys(s._d.rows).map(function (k) { return s._d.rows[k].k; }); }); };
-    Store.prototype.openCursor = function (range, dir, keysOnly) {
-      var s = this, tx = this.transaction;
-      var rows = Object.keys(s._d.rows).map(function (k) { return s._d.rows[k]; });
+    Store.prototype.count = function (q) { var s = this; return this.transaction._req(this, function () { return s._rows().filter(function (r) { return inRange(r.k, q); }).length; }); };
+    Store.prototype.getAll = function (q, n) { var s = this; return this.transaction._req(this, function () { return s._rows().filter(function (r) { return inRange(r.k, q); }).slice(0, n || undefined).map(function (r) { return clone(r.v); }); }); };
+    Store.prototype.getAllKeys = function (q, n) { var s = this; return this.transaction._req(this, function () { return s._rows().filter(function (r) { return inRange(r.k, q); }).slice(0, n || undefined).map(function (r) { return r.k; }); }); };
+    function cursor(store, source, entries, keysOnly, dir) {
+      var tx = store.transaction;
+      if (/^prev/.test(dir || "")) entries.reverse();
       var i = 0;
-      var req = new Request(tx, s);
+      var req = new Request(tx, source);
       tx._pending++;
       function step() {
         later(function () {
-          if (i < rows.length) {
-            var row = rows[i++];
-            req.result = { key: row.k, primaryKey: row.k, value: keysOnly ? undefined : clone(row.v), continue: step, advance: function (n) { i += n - 1; step(); } };
+          if (i < entries.length) {
+            var e = entries[i++];
+            req.result = {
+              source: source, direction: dir || "next", key: e.key, primaryKey: e.row.k, value: keysOnly ? undefined : clone(e.row.v),
+              continue: step,
+              advance: function (n) { i += n - 1; step(); },
+              delete: function () { return tx._req(store, function () { delete store._d.rows[keyStr(e.row.k)]; }); },
+              update: function (v) { return tx._req(store, function () { store._d.rows[keyStr(e.row.k)] = { k: e.row.k, v: clone(v) }; return e.row.k; }); },
+            };
           } else {
             req.result = null;
             tx._pending--;
@@ -395,12 +469,43 @@
       }
       step();
       return req;
+    }
+    Store.prototype.openCursor = function (range, dir, keysOnly) {
+      var entries = this._rows().filter(function (r) { return inRange(r.k, range); }).map(function (r) { return { key: r.k, row: r }; });
+      return cursor(this, this, entries, keysOnly, dir);
     };
     Store.prototype.openKeyCursor = function (range, dir) { return this.openCursor(range, dir, true); };
-    Store.prototype.createIndex = function () { return {}; };
+    Store.prototype.createIndex = function (name, keyPath, opts) {
+      this._d.indexes = this._d.indexes || {};
+      this._d.indexes[name] = { keyPath: keyPath, unique: !!(opts && opts.unique), multiEntry: !!(opts && opts.multiEntry) };
+      this.indexNames = names(this._d.indexes);
+      return new Index(this, name, this._d.indexes[name]);
+    };
+    Store.prototype.deleteIndex = function (name) { if (this._d.indexes) delete this._d.indexes[name]; this.indexNames = names(this._d.indexes); };
+    Store.prototype.index = function (name) {
+      var def = this._d.indexes && this._d.indexes[name];
+      if (!def) throw new DOMException("No index named " + name, "NotFoundError");
+      return new Index(this, name, def);
+    };
+    function Index(store, name, def) { this.objectStore = store; this.name = name; this.keyPath = def.keyPath; this.unique = def.unique; this.multiEntry = def.multiEntry; }
+    Index.prototype._entries = function (range) {
+      var kp = this.keyPath;
+      return this.objectStore._rows()
+        .map(function (r) { return { key: keyOf(r.v, kp), row: r }; })
+        .filter(function (e) { return e.key !== undefined && inRange(e.key, range); })
+        .sort(function (a, b) { return cmp(a.key, b.key) || cmp(a.row.k, b.row.k); });
+    };
+    Index.prototype._req = function (fn) { return this.objectStore.transaction._req(this, fn); };
+    Index.prototype.get = function (q) { var x = this; return this._req(function () { var e = x._entries(q)[0]; return e ? clone(e.row.v) : undefined; }); };
+    Index.prototype.getKey = function (q) { var x = this; return this._req(function () { var e = x._entries(q)[0]; return e ? e.row.k : undefined; }); };
+    Index.prototype.getAll = function (q, n) { var x = this; return this._req(function () { return x._entries(q).slice(0, n || undefined).map(function (e) { return clone(e.row.v); }); }); };
+    Index.prototype.getAllKeys = function (q, n) { var x = this; return this._req(function () { return x._entries(q).slice(0, n || undefined).map(function (e) { return e.row.k; }); }); };
+    Index.prototype.count = function (q) { var x = this; return this._req(function () { return x._entries(q).length; }); };
+    Index.prototype.openCursor = function (range, dir, keysOnly) { return cursor(this.objectStore, this, this._entries(range), keysOnly, dir); };
+    Index.prototype.openKeyCursor = function (range, dir) { return this.openCursor(range, dir, true); };
     function DB(name, rec) { Target.call(this); this.name = name; this._rec = rec; this._stores = rec.stores; this.version = rec.version; this.objectStoreNames = names(rec.stores); }
     DB.prototype = Object.create(Target.prototype);
-    DB.prototype.createObjectStore = function (name, opts) { this._stores[name] = { rows: {}, seq: 0, keyPath: opts && opts.keyPath || null, autoIncrement: !!(opts && opts.autoIncrement) }; this.objectStoreNames = names(this._stores); return new Store(this._upgradeTx, name, this._stores[name]); };
+    DB.prototype.createObjectStore = function (name, opts) { this._stores[name] = { rows: {}, seq: 0, keyPath: opts && opts.keyPath || null, autoIncrement: !!(opts && opts.autoIncrement), indexes: {} }; this.objectStoreNames = names(this._stores); return new Store(this._upgradeTx, name, this._stores[name]); };
     DB.prototype.deleteObjectStore = function (name) { delete this._stores[name]; this.objectStoreNames = names(this._stores); };
     DB.prototype.transaction = function (stores, mode) { return new Tx(this, typeof stores === "string" ? [stores] : Array.prototype.slice.call(stores), mode); };
     DB.prototype.close = function () {};
@@ -412,6 +517,12 @@
           var db = new DB(name, rec);
           req.result = db;
           var want = version || rec.version || 1;
+          if (want < rec.version) {
+            req.error = new DOMException("The requested version is lower than the existing version", "VersionError");
+            req.readyState = "done";
+            fire(req, "error");
+            return;
+          }
           if (want > rec.version) {
             var old = rec.version;
             rec.version = db.version = want;
@@ -421,6 +532,7 @@
             fire(req, "upgradeneeded", { oldVersion: old, newVersion: want });
             db.objectStoreNames = names(rec.stores);
             req.transaction = null;
+            changed();
           }
           req.readyState = "done";
           later(function () { fire(req, "success"); });
@@ -429,12 +541,74 @@
       },
       deleteDatabase: function (name) {
         var req = new Request(null, null);
-        later(function () { delete dbs[name]; req.readyState = "done"; fire(req, "success"); });
+        later(function () { delete dbs[name]; req.readyState = "done"; fire(req, "success"); changed(); });
         return req;
       },
       databases: function () { return Promise.resolve(Object.keys(dbs).map(function (n) { return { name: n, version: dbs[n].version }; })); },
-      cmp: function (a, b) { return a < b ? -1 : a > b ? 1 : 0; },
+      cmp: cmp,
     };
+
+    /* Saving: binary values (IDBFS keeps files as Uint8Array) are written as base64. */
+    var TYPED = ["Int8Array", "Uint8Array", "Uint8ClampedArray", "Int16Array", "Uint16Array", "Int32Array", "Uint32Array", "Float32Array", "Float64Array"];
+    function b64(u8) { var s = ""; for (var i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+    function unb64(s) { var bin = atob(s); var u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+    function encode(key, value) {
+      var raw = this[key];
+      if (raw instanceof Date) return { "\u0000t": "Date", v: raw.getTime() };
+      if (raw instanceof ArrayBuffer) return { "\u0000t": "ArrayBuffer", b: b64(new Uint8Array(raw)) };
+      if (ArrayBuffer.isView(raw) && !(raw instanceof DataView)) return { "\u0000t": raw.constructor.name, b: b64(new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength)) };
+      return value;
+    }
+    function decode(key, value) {
+      if (!value || typeof value !== "object" || !value["\u0000t"]) return value;
+      var t = value["\u0000t"];
+      if (t === "Date") return new Date(value.v);
+      var u8 = unb64(value.b);
+      if (t === "ArrayBuffer") return u8.buffer;
+      return TYPED.indexOf(t) >= 0 ? new window[t](u8.buffer) : u8;
+    }
+    function changed() { if (idbSnapshot) scheduleSave(); }
+    idbSnapshot = function () {
+      var out = {};
+      var any = false;
+      for (var name in dbs) {
+        if (IDB_SKIP.test(name)) continue;
+        var rec = dbs[name];
+        var stores = {};
+        for (var sn in rec.stores) {
+          var st = rec.stores[sn];
+          stores[sn] = { keyPath: st.keyPath, autoIncrement: st.autoIncrement, seq: st.seq, indexes: st.indexes || {}, rows: Object.keys(st.rows).map(function (k) { return st.rows[k]; }) };
+        }
+        out[name] = { version: rec.version, stores: stores };
+        any = true;
+      }
+      if (!any) return null;
+      var json = JSON.stringify(out, encode);
+      if (json.length > IDB_MAX_CHARS) {
+        if (!tooBig) post({ type: "gamedeck:error", kind: "storage", message: "This game's saved data is too large to keep between visits." });
+        tooBig = true;
+        return undefined; // keep what was saved before
+      }
+      return json;
+    };
+    if (initial) {
+      try {
+        var restored = JSON.parse(initial, decode);
+        for (var dn in restored) {
+          var r = restored[dn];
+          var recStores = {};
+          for (var sname in r.stores) {
+            var s0 = r.stores[sname];
+            var rows = {};
+            (s0.rows || []).forEach(function (row) { rows[keyStr(row.k)] = row; });
+            recStores[sname] = { rows: rows, seq: s0.seq || 0, keyPath: s0.keyPath, autoIncrement: !!s0.autoIncrement, indexes: s0.indexes || {} };
+          }
+          dbs[dn] = { version: r.version, stores: recStores };
+        }
+      } catch (e) {
+        post({ type: "gamedeck:error", kind: "storage", message: "Saved IndexedDB data couldn't be restored." });
+      }
+    }
     try { Object.defineProperty(window, "indexedDB", { configurable: true, get: function () { return factory; } }); } catch (e) {}
   }
 
@@ -612,7 +786,7 @@
     var entry = vfs[d.entry];
     if (!entry) return post({ type: "gamedeck:error", kind: "fatal", message: "The game's start page is missing from this file." });
     installStorage(d.storage);
-    installIndexedDB();
+    installIndexedDB(d.storage && d.storage.idb);
     installLoaders();
     installAudio();
     var dir = d.entry.indexOf("/") >= 0 ? d.entry.slice(0, d.entry.lastIndexOf("/") + 1) : "";

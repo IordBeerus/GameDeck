@@ -233,24 +233,17 @@ export async function ingestSnapshot(
         : null;
   const releaseDates = snapshot.releases.map((r) => r.publishedAt).filter(Boolean).sort() as string[];
   const identity = buildIdentity(launch, snapshot);
-  const attribution = [
-    `"${title}" by ${snapshot.owner}`,
-    `Source: ${snapshot.htmlUrl}`,
-    license.spdx ? `License: ${licenseName(license.spdx)} (${license.spdx})` : "License: not identified",
-    "Store text and images are taken from the repository's README and files.",
-  ].join(" · ");
+  const attribution = [`"${title}" by ${snapshot.owner}`, `Source: ${snapshot.htmlUrl}`, "Store text and images are taken from the repository's README and files."].join(" · ");
 
   let status = existing?.status ?? "discovered";
   let reviewNotes = existing?.reviewNotes ?? null;
-  const publishable = classification.adapter !== "none" && license.permitsRedistribution;
+  // Any repository with a playable build goes to review; its license is recorded but doesn't decide.
+  const publishable = classification.adapter !== "none";
   if (curation) {
     status = "approved";
     reviewNotes = curation.licenseNote ?? reviewNotes;
   } else if (!existing) {
     status = publishable ? "pending_review" : "discovered";
-  } else if (existing.status === "approved" && !license.permitsRedistribution) {
-    status = "pending_review";
-    reviewNotes = `Re-review needed: license check no longer passes (${license.notes.join(" ")})`;
   }
 
   const metadata = {
@@ -273,7 +266,6 @@ export async function ingestSnapshot(
     lastUpdatedAt: snapshot.pushedAt ? new Date(snapshot.pushedAt) : null,
     status,
     reviewNotes,
-    licenseApproved: curation ? license.permitsRedistribution : (existing?.licenseApproved ?? false) && license.permitsRedistribution,
     licenseNote: curation?.licenseNote ?? existing?.licenseNote ?? null,
     featuredRank: curation?.featured ?? existing?.featuredRank ?? null,
     launchStatus: launch ? (existing?.launchStatus ?? "unknown") : ("unsupported" as const),
@@ -314,6 +306,7 @@ export async function ingestSnapshot(
       ...(curation?.tags ?? []),
       classification.kind === "retro" ? "Retro" : "HTML5",
       ...(classification.kind === "retro" ? ["Homebrew"] : []),
+      ...(classification.adapter === "unity-webgl" ? ["Unity"] : []),
       "Free to Play",
       "Open Source",
     ]);

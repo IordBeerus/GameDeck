@@ -32,7 +32,7 @@ export function AboutPage({ params }: { params: URLSearchParams }) {
             Your library, play time, wishlist, reviews and each game's saved progress stay in this browser. Settings has export and import to move them.
           </p>
           <p className="text-[13px] text-gd-text">
-            You can <Link to="/add" className="gd-link">add your own games</Link>: HTML5 games and NES or Game Boy ROMs from your computer, or from a GitHub link. They're saved in this browser, not in the file, and play offline too.
+            You can <Link to="/add" className="gd-link">add your own games</Link>: HTML5 games, Unity WebGL exports and NES or Game Boy ROMs from your computer, or from a GitHub link. They're saved in this browser, not in the file, and play offline too.
           </p>
         </section>
 
@@ -50,7 +50,7 @@ export function AboutPage({ params }: { params: URLSearchParams }) {
           <h2 className="gd-section-title mb-3">What's included</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <ul className="space-y-1.5 text-[13px] text-gd-text">
-              {["Store with featured games, shelves, genres, tags and search", "Game pages with screenshots, controls, license and source links", "Player with volume, full screen, controls, screenshots and an on-screen controller for retro games", "Library with play time, favorites, hidden games and collections", "Wishlist, discovery queue and recommendations based on what you play", "Private reviews, a local profile, themes and accessibility settings", "Adding your own games from your computer or a GitHub link, with license checks for GitHub games", "Export, import and delete of all your data"].map((x) => (
+              {["Store with featured games, shelves, genres, tags and search", "Game pages with screenshots, controls and source links", "Player with volume, full screen, controls, screenshots and an on-screen controller for retro games", "Library with play time, favorites, hidden games and collections", "Wishlist, discovery queue and recommendations based on what you play", "Private reviews, a local profile, themes and accessibility settings", "Adding your own games from your computer or a GitHub link", "Export, import and delete of all your data"].map((x) => (
                 <li key={x} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#a4d007]" /> {x}</li>
               ))}
             </ul>
@@ -66,18 +66,17 @@ export function AboutPage({ params }: { params: URLSearchParams }) {
           </div>
         </section>
 
-        <section id="licenses" className="scroll-mt-24 bg-black/25 p-4 lg:col-span-2">
-          <h2 className="gd-section-title mb-3">Games and licenses</h2>
+        <section id="games" className="scroll-mt-24 bg-black/25 p-4 lg:col-span-2">
+          <h2 className="gd-section-title mb-3">Games in this file</h2>
           <p className="mb-3 text-[13px] text-gd-text">
-            Every built-in game is open source and keeps its own license. Each game's page shows the full license text, attribution and a link to the exact source of the build in this file. The games' code is included as published; while a game runs, GameDeck only redirects its file requests to the copies inside this file. To fit everything into one file, some long music tracks were re-encoded to 96 kbps MP3 and duplicate copies of files in other formats were left out; each game's page lists what changed, and the originals are in its repository.
+            Every built-in game is open source. Each game's page shows attribution and a link to the exact source of the build in this file. The games' code is included as published; while a game runs, GameDeck only redirects its file requests to the copies inside this file. To fit everything into one file, some long music tracks were re-encoded to 96 kbps MP3 and duplicate copies of files in other formats were left out; each game's page lists what changed, and the originals are in its repository.
           </p>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-[13px]">
+            <table className="w-full min-w-[560px] text-left text-[13px]">
               <thead className="text-[11px] uppercase tracking-wider text-gd-dim">
                 <tr>
                   <th className="py-1.5 pr-3 font-normal">Game</th>
                   <th className="py-1.5 pr-3 font-normal">Platform</th>
-                  <th className="py-1.5 pr-3 font-normal">License</th>
                   <th className="py-1.5 pr-3 font-normal">Source</th>
                   <th className="py-1.5 font-normal">In this file</th>
                 </tr>
@@ -87,7 +86,6 @@ export function AboutPage({ params }: { params: URLSearchParams }) {
                   <tr key={g.slug} className="border-t border-white/5">
                     <td className="py-1.5 pr-3"><Link to={`/game/${g.slug}`} className="gd-link">{g.title}</Link></td>
                     <td className="py-1.5 pr-3 text-gd-text">{PLATFORM_LABEL[g.platform]}</td>
-                    <td className="py-1.5 pr-3 text-gd-text">{g.license.spdx ?? g.license.name ?? "—"}</td>
                     <td className="py-1.5 pr-3"><a href={g.repo.url} target="_blank" rel="noopener noreferrer" className="gd-link">{g.repo.fullName}</a></td>
                     <td className="py-1.5 text-gd-muted">{g.playable ? bytes(g.package?.rawBytes ?? 0) : "Listed only"}</td>
                   </tr>

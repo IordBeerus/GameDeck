@@ -35,7 +35,7 @@ export function AddGamePage({ params }: { params: URLSearchParams }) {
     <Page className="max-w-[900px]">
       <h1 className="mb-1 text-[26px] font-normal text-white">Add a game</h1>
       <p className="mb-4 max-w-2xl text-[14px] text-gd-muted">
-        Add HTML5 games and NES, Game Boy or Game Boy Color homebrew to this copy of GameDeck. Added games are saved in this browser, not inside GameDeck.html, and play offline like the built-in ones.
+        Add HTML5 games, Unity WebGL games and NES, Game Boy or Game Boy Color homebrew to this copy of GameDeck. Added games are saved in this browser, not inside GameDeck.html, and play offline like the built-in ones.
       </p>
       {storageMode() === "memory" && (
         <div className="mb-4">
@@ -68,7 +68,7 @@ function FromComputer({ onDraft }: { onDraft: (d: Draft) => void }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
-  const [busy, setBusy] = useState<{ done: number; total: number } | null>(null);
+  const [busy, setBusy] = useState<{ done: number; total: number; unpacking?: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const read = async (picked: PickedFile[] | Promise<PickedFile[]>) => {
@@ -76,7 +76,7 @@ function FromComputer({ onDraft }: { onDraft: (d: Draft) => void }) {
     setBusy({ done: 0, total: 0 });
     try {
       const list = await picked;
-      onDraft(await draftFromFiles(list, (done, total) => setBusy({ done, total })));
+      onDraft(await draftFromFiles(list, (done, total) => setBusy({ done, total }), (file) => setBusy((b) => ({ done: b?.done ?? 0, total: b?.total ?? 0, unpacking: file }))));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -134,7 +134,8 @@ function FromComputer({ onDraft }: { onDraft: (d: Draft) => void }) {
         />
         {busy && (
           <p className="flex items-center gap-2 text-[13px] text-gd-muted" role="status">
-            <LoaderCircle className="h-4 w-4 animate-spin" /> Reading files{busy.total ? ` · ${bytes(busy.done)} of ${bytes(busy.total)}` : "…"}
+            <LoaderCircle className="h-4 w-4 animate-spin" />
+            {busy.unpacking ? `Unpacking ${busy.unpacking.split("/").pop()}…` : `Reading files${busy.total ? ` · ${bytes(busy.done)} of ${bytes(busy.total)}` : "…"}`}
           </p>
         )}
       </div>
@@ -145,6 +146,7 @@ function FromComputer({ onDraft }: { onDraft: (d: Draft) => void }) {
           <ul className="list-disc space-y-1 pl-4 text-gd-text">
             <li>HTML5 games that run from their files: a folder or .zip with an index.html and everything it loads</li>
             <li>A game made as a single .html file</li>
+            <li>Unity WebGL exports: the folder (or .zip) Unity builds, with index.html and a Build folder. Gzip and Brotli builds are unpacked for you</li>
             <li>NES ROMs (.nes) and Game Boy or Game Boy Color ROMs (.gb, .gbc)</li>
             <li>A .zip you downloaded from an added game's page, to move it to another browser</li>
           </ul>
@@ -152,7 +154,7 @@ function FromComputer({ onDraft }: { onDraft: (d: Draft) => void }) {
         <div className="bg-black/20 p-3">
           <h2 className="mb-2 text-[12px] uppercase tracking-wider text-gd-muted">What doesn't</h2>
           <ul className="list-disc space-y-1 pl-4 text-gd-text">
-            <li>Unity and Godot exports, and games for other consoles</li>
+            <li>Godot exports, Unity projects that haven't been exported for WebGL, and games for other consoles</li>
             <li>Source code that needs a build step: add the built folder (often dist or build)</li>
             <li>Games that need a server or load files from other websites, because games here run offline</li>
             <li>Anything over {Math.round(MAX_GAME_BYTES / 1e6)} MB</li>
@@ -225,8 +227,8 @@ function FromGithub({ onDraft }: { onDraft: (d: Draft) => void }) {
       <div className="bg-black/20 p-3 text-[13px] text-gd-text">
         <h2 className="mb-2 text-[12px] uppercase tracking-wider text-gd-muted">How it works</h2>
         <ol className="list-decimal space-y-1 pl-4">
-          <li>GameDeck reads the repository's details from GitHub and checks its license. Only games whose license allows copying can be added this way.</li>
-          <li>It looks for a playable build: a web page with the game's files (often on the gh-pages branch) or a NES or Game Boy ROM.</li>
+          <li>GameDeck reads the repository's details from GitHub.</li>
+          <li>It looks for a playable build: a web page with the game's files (often on the gh-pages branch), a Unity WebGL export, or a NES or Game Boy ROM.</li>
           <li>You check the details, then GameDeck downloads the game once. After that it plays offline.</li>
         </ol>
         <p className="mt-2 text-[12px] text-gd-dim">
@@ -250,6 +252,7 @@ function Review({ draft, onDraft, onCancel }: { draft: Draft; onDraft: (d: Draft
   const [entry, setEntry] = useState(draft.entry);
   const [rights, setRights] = useState<Rights>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [unpacking, setUnpacking] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const romInput = useRef<HTMLInputElement>(null);
@@ -270,7 +273,7 @@ function Review({ draft, onDraft, onCancel }: { draft: Draft; onDraft: (d: Draft
       let d = draft;
       if (needsDownload) {
         setProgress({ done: 0, total: draft.totalBytes });
-        d = await downloadGithub(draft, (done, total) => setProgress({ done, total }), ctrl.signal);
+        d = await downloadGithub(draft, (done, total) => setProgress({ done, total }), ctrl.signal, (file) => setUnpacking(file));
       }
       const saved = await addUserGame(buildNewGame(d, { title, shortDescription, developer, genre, entry: d.kind === "retro" ? d.entry : entry, rights }));
       actions.addToLibrary(saved.slug);
@@ -283,7 +286,7 @@ function Review({ draft, onDraft, onCancel }: { draft: Draft; onDraft: (d: Draft
     }
   };
 
-  const kindLabel = draft.kind === "retro" ? `${PLATFORM_LABEL[draft.platform]} ROM` : "HTML5 game";
+  const kindLabel = draft.kind === "retro" ? `${PLATFORM_LABEL[draft.platform]} ROM` : draft.engine === "unity" ? "Unity WebGL game" : "HTML5 game";
   const already = draft.repo.fullName ? GAMES.find((g) => g.repo.fullName.toLowerCase() === draft.repo.fullName.toLowerCase()) : undefined;
   return (
     <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,1fr)_280px]">
@@ -402,7 +405,7 @@ function Review({ draft, onDraft, onCancel }: { draft: Draft; onDraft: (d: Draft
 
         {progress && (
           <div role="status" aria-live="polite">
-            <p className="mb-1 text-[13px] text-gd-text">Downloading from GitHub · {bytes(progress.done)} of {bytes(progress.total)}</p>
+            <p className="mb-1 text-[13px] text-gd-text">{unpacking ? `Unpacking ${unpacking.split("/").pop()}…` : `Downloading from GitHub · ${bytes(progress.done)} of ${bytes(progress.total)}`}</p>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
               <div className="h-full bg-gd-link transition-[width]" style={{ width: `${progress.total ? Math.round((progress.done / progress.total) * 100) : 5}%` }} />
             </div>
@@ -438,12 +441,13 @@ function Review({ draft, onDraft, onCancel }: { draft: Draft; onDraft: (d: Draft
                 <dd className="text-gd-text">{draft.version.ref && draft.version.ref !== draft.version.label ? `${draft.version.ref} · ${draft.version.label}` : draft.version.label}</dd>
               </>
             )}
-            <dt className="text-gd-dim">License</dt>
-            <dd className="text-gd-text">{draft.license.name ?? draft.license.spdx ?? (draft.source === "file" ? "Not stated" : "Not identified")}</dd>
+            {draft.source === "file" && (
+              <>
+                <dt className="text-gd-dim">License</dt>
+                <dd className="text-gd-text">{draft.license.name ?? draft.license.spdx ?? "Not stated"}</dd>
+              </>
+            )}
           </dl>
-          {draft.source === "github" && (
-            <p className="mt-2 text-[11px] text-gd-dim">The license allows copying. Check the README for any separate terms for art or music.</p>
-          )}
         </div>
         {draft.images.length > 0 && (
           <div className="bg-black/20 p-3">

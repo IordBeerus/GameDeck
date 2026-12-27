@@ -183,7 +183,7 @@ export const repository = pgTable(
 );
 
 export type LaunchConfig =
-  | { type: "html5"; ref: string; path: string; entry: string; /** URL prefix the build expects to be served under, e.g. "/breaklock/" for a GitHub Pages project site. */ basePath?: string }
+  | { type: "html5"; ref: string; path: string; entry: string; /** URL prefix the build expects to be served under, e.g. "/breaklock/" for a GitHub Pages project site. */ basePath?: string; /** Set for Unity WebGL exports; their Build/*.gz and *.br files are unpacked when installed. */ engine?: "unity" }
   | { type: "rom"; system: "nes" | "gb" | "gbc"; source: "repo"; ref: string; path: string }
   | { type: "rom"; system: "nes" | "gb" | "gbc"; source: "release"; tag: string; asset: string; url?: string };
 
@@ -207,7 +207,7 @@ export const game = pgTable(
     description: text("description").notNull().default(""), // sanitized HTML rendered from README
     developer: text("developer").notNull(),
     developerUrl: text("developer_url"),
-    adapter: text("adapter").notNull().default("none"), // html5-static | nes-jsnes | gb-wasmboy | none
+    adapter: text("adapter").notNull().default("none"), // html5-static | unity-webgl | nes-jsnes | gb-wasmboy | none
     launchConfig: jsonb("launch_config").$type<LaunchConfig | null>(),
     launchStatus: launchStatus("launch_status").notNull().default("unknown"),
     launchCheckedAt: timestamp("launch_checked_at", { withTimezone: true }),

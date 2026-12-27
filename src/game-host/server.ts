@@ -98,8 +98,6 @@ type Resolved = {
   manifest: { path: string; size: number }[];
   adapter: string;
   basePath: string | null;
-  licenseText: string | null;
-  licenseSpdx: string | null;
   attribution: string;
   expires: number;
 };
@@ -127,8 +125,6 @@ async function resolveGame(slug: string): Promise<Resolved | null> {
         manifest: v.manifest ?? [],
         adapter: g.adapter,
         basePath: (g.launchConfig as { basePath?: string } | null)?.basePath ?? null,
-        licenseText: g.repository.licenseText,
-        licenseSpdx: g.repository.licenseSpdx,
         attribution: g.attribution,
         expires: Date.now() + 10_000,
       };
@@ -213,7 +209,9 @@ function injectBridge(html: string, r: Resolved) {
 async function serveFile(req: http.IncomingMessage, res: http.ServerResponse, file: string, r: Resolved | null, opts: { maxAge?: number } = {}) {
   const stat = await fs.stat(file).catch(() => null);
   if (!stat || !stat.isFile()) return false;
-  const ext = path.extname(file).toLowerCase();
+  let ext = path.extname(file).toLowerCase();
+  // Unity builds' .gz/.br files were unpacked at install time: serve them as what they contain (e.g. .wasm.br → application/wasm).
+  if (r?.adapter === "unity-webgl" && (ext === ".gz" || ext === ".br")) ext = path.extname(file.slice(0, -ext.length)).toLowerCase();
   const type = MIME[ext] ?? "application/octet-stream";
   const etag = `"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
 
@@ -276,10 +274,6 @@ async function handleInternal(req: http.IncomingMessage, res: http.ServerRespons
       JSON.stringify({ gameId: r.gameId, slug: r.slug, title: r.title, versionId: r.versionId, version: r.version, totalBytes: r.manifest.reduce((s, f) => s + f.size, 0), files }),
       "application/json; charset=utf-8",
     );
-  }
-  if (name === "license") {
-    const body = `${r.attribution}\n\n${"-".repeat(72)}\n\n${r.licenseText ?? `License: ${r.licenseSpdx ?? "unknown"} (full text not available)`}\n`;
-    return send(res, 200, body);
   }
   const file = path.join(PUBLIC_DIR, path.normalize(name).replace(/^(\.\.[/\\])+/, ""));
   if (!isInside(PUBLIC_DIR, file)) return send(res, 403, "Forbidden");

@@ -23,7 +23,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   return (
     <div>
       <h1 className="mb-1 text-[24px] text-white">Games</h1>
-      <p className="mb-4 text-[13px] text-gd-muted">Discovered repositories stay out of the store until an administrator confirms the license, the build passes its launch test, and the game is approved.</p>
+      <p className="mb-4 text-[13px] text-gd-muted">Discovered and submitted repositories stay out of the store until the build passes its launch test and an administrator approves the game.</p>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         {STATUSES.map((s) => (
           <Link key={s.id} href={`/admin/review?status=${s.id}`} aria-current={s.id === status ? "page" : undefined} className={cn("gd-btn min-h-[30px] text-[13px]", s.id === status ? "gd-btn-blue" : "gd-btn-dark")}>{s.label}</Link>
@@ -34,7 +34,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
         <div className="overflow-x-auto rounded-[2px] bg-black/25">
           <table className="w-full min-w-[820px] text-left text-[13px]">
             <thead className="text-[11px] uppercase tracking-wider text-gd-dim">
-              <tr className="border-b border-white/5"><th className="px-3 py-2 font-normal">Game</th><th className="px-3 py-2 font-normal">Type</th><th className="px-3 py-2 font-normal">License</th><th className="px-3 py-2 font-normal">Build</th><th className="px-3 py-2 font-normal">Readiness</th><th className="px-3 py-2 font-normal">Stars</th><th className="px-3 py-2 font-normal">Synced</th></tr>
+              <tr className="border-b border-white/5"><th className="px-3 py-2 font-normal">Game</th><th className="px-3 py-2 font-normal">Type</th><th className="px-3 py-2 font-normal">Build</th><th className="px-3 py-2 font-normal">Readiness</th><th className="px-3 py-2 font-normal">Stars</th><th className="px-3 py-2 font-normal">Synced</th></tr>
             </thead>
             <tbody>
               {data.items.map(({ game, repo, readiness }) => {
@@ -43,7 +43,6 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
                   <tr key={game.id} className="border-b border-white/5 hover:bg-white/5">
                     <td className="px-3 py-2"><Link href={`/admin/games/${game.id}`} className="text-white hover:text-gd-link">{game.title}</Link><div className="text-[11px] text-gd-dim">{repo.fullName}</div></td>
                     <td className="px-3 py-2 text-gd-muted">{game.adapter === "none" ? <span className="text-gd-dim">Unsupported</span> : PLATFORM_LABEL[game.platform]}</td>
-                    <td className="px-3 py-2">{repo.licenseCheck?.permitsRedistribution ? <span className="text-[#a4d007]">{repo.licenseSpdx}</span> : <span className="text-[#ff8f6b]">{repo.licenseSpdx ?? "None"}</span>}{game.licenseApproved && <CheckCircle2 className="ml-1 inline h-3.5 w-3.5 text-[#a4d007]" aria-label="License approved" />}</td>
                     <td className="px-3 py-2 text-gd-muted">{game.adapter === "none" ? "—" : game.launchStatus === "ok" ? <span className="text-[#a4d007]">Launch OK</span> : game.launchStatus === "failed" ? <span className="text-[#ff8f6b]">Failed</span> : game.currentVersionId ? "Not tested" : "Not installed"}</td>
                     <td className="px-3 py-2"><span className={ok === readiness.length ? "text-[#a4d007]" : "text-[#f0c040]"}>{ok === readiness.length ? <CheckCircle2 className="mr-1 inline h-3.5 w-3.5" /> : <CircleAlert className="mr-1 inline h-3.5 w-3.5" />}{ok}/{readiness.length}</span></td>
                     <td className="px-3 py-2 text-gd-muted">{formatNumber(repo.stars)}</td>

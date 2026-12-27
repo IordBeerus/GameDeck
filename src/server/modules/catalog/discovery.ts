@@ -20,6 +20,8 @@ export const DISCOVERY_QUERIES = [
   "topic:gameboy topic:homebrew fork:false",
   "topic:gb-homebrew fork:false",
   "topic:gbdk topic:game fork:false",
+  "topic:unity-webgl fork:false",
+  "topic:unity-game topic:webgl fork:false",
 ];
 
 type Cursor = { query: number; page: number };

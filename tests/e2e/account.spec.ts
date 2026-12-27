@@ -32,8 +32,11 @@ test.describe("Accounts, library, wishlist and play history", () => {
 
     // settings persist across sessions
     await visit(page, "/settings?tab=appearance");
+    // The theme changes at once; wait until the server has saved it before reloading.
+    const saved = page.waitForResponse((r) => r.url().endsWith("/api/settings") && r.request().method() === "PATCH");
     await page.getByRole("radio", { name: "Midnight" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "midnight");
+    expect((await saved).ok()).toBe(true);
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "midnight");
 

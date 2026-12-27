@@ -32,6 +32,35 @@ function adapterFor(system: "nes" | "gb" | "gbc") {
   return system === "nes" ? "nes-jsnes" : "gb-wasmboy";
 }
 
+const UNITY_SOURCE_DIRS = /(^|\/)(Assets|Library|Temp|Packages|ProjectSettings|Logs|obj)(\/|$)/;
+
+/**
+ * Find a Unity WebGL export: an index.html next to a Build/ folder holding the Unity loader
+ * (`<name>.loader.js` from Unity 2020 on, `UnityLoader.js` in Unity 2018–2019).
+ */
+export function findUnityBuild(paths: string[]): { path: string; entry: string; version: "2020+" | "2018-2019"; signals: string[] } | null {
+  const set = new Set(paths);
+  const found: { path: string; entry: string; version: "2020+" | "2018-2019" }[] = [];
+  for (const p of paths) {
+    const m = p.match(/^(?:(.*)\/)?Build\/([^/]+\.loader\.js|UnityLoader\.js)$/);
+    if (!m) continue;
+    const dir = m[1] ?? "";
+    if (UNITY_SOURCE_DIRS.test(dir)) continue;
+    const index = ["index.html", "index.htm"].find((f) => set.has(dir ? `${dir}/${f}` : f));
+    if (!index) continue;
+    found.push({ path: dir, entry: index, version: m[2] === "UnityLoader.js" ? "2018-2019" : "2020+" });
+  }
+  if (!found.length) return null;
+  found.sort((a, b) => (a.path ? a.path.split("/").length : 0) - (b.path ? b.path.split("/").length : 0) || (a.version === "2020+" ? -1 : 1));
+  const best = found[0];
+  return { ...best, signals: [`Unity WebGL export (${best.version}) in ${best.path || "the repository root"}`] };
+}
+
+/** True when the tree is a Unity project (sources), whether or not it contains an export. */
+export function isUnityProject(paths: string[]) {
+  return paths.some((p) => /(^|\/)ProjectSettings\/ProjectVersion\.txt$/.test(p) || /(^|\/)Assets\/.+\.unity$/.test(p));
+}
+
 /** Choose the best static web build directory in a file tree. */
 export function findStaticBuild(paths: string[]): { path: string; entry: string; signals: string[] } | null {
   const set = new Set(paths);
@@ -97,10 +126,28 @@ export function classifyRepository(input: ClassifyInput): Classification {
   });
 
   const allPaths = Object.values(input.trees).flat().map((f) => f.path);
-  // Engine exports GameDeck does not host.
-  if (allPaths.some((p) => /\.(unityweb|data\.unityweb)$/i.test(p) || /(^|\/)Build\/[^/]+\.loader\.js$/.test(p) || /UnityLoader\.js$/i.test(p)) || topics.some((t) => /^unity(3d)?$/.test(t))) {
-    signals.push("Unity project/export");
-    return unsupported("Unity WebGL exports are not supported. GameDeck only hosts HTML5 games and retro homebrew ROMs.");
+
+  /* ── Unity WebGL export ─────────────────────────────── */
+  // Prefer gh-pages (what the developer publishes), then the default branch.
+  const unityRefs = ["gh-pages", input.defaultBranch, ...Object.keys(input.trees)].filter((r, i, a) => a.indexOf(r) === i && input.trees[r]);
+  for (const ref of unityRefs) {
+    const unity = findUnityBuild(input.trees[ref].map((f) => f.path));
+    if (!unity) continue;
+    signals.push(...unity.signals.map((s) => `${ref}: ${s}`));
+    confidence += 0.45;
+    return {
+      kind: "html5",
+      platform: "web",
+      adapter: "unity-webgl",
+      confidence: Math.max(0, Math.min(1, confidence)),
+      signals,
+      unsupportedReason: null,
+      build: { type: "html5", ref, path: unity.path, entry: unity.entry, engine: "unity" },
+    };
+  }
+  if (isUnityProject(allPaths) || allPaths.some((p) => /\.unityweb$/i.test(p))) {
+    signals.push("Unity project without a WebGL export");
+    return unsupported("This is a Unity project without a WebGL export. GameDeck plays exported Unity WebGL builds: a folder with index.html and a Build folder, often published on the gh-pages branch.");
   }
   if (allPaths.some((p) => /(^|\/)project\.godot$/.test(p) || /\.pck$/i.test(p)) || topics.some((t) => /^godot/.test(t))) {
     signals.push("Godot project/export");
