@@ -1,0 +1,17 @@
+node_modules
+.next
+out
+storage/*
+!storage/.gitkeep
+public/vendor
+.env
+.env.local
+*.tsbuildinfo
+next-env.d.ts
+test-results
+playwright-report
+coverage
+.cache
+
+# Single-file build output
+/dist

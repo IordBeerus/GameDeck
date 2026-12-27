@@ -1,0 +1,1444 @@
+{
+ "_comment": "Raw fields captured from the public GitHub REST API (api.github.com/repos/{owner}/{repo} and /releases) on 2026-12-27. Used by scripts/build-seed-snapshot.ts together with each repository's own README, LICENSE and git history. Re-run `npm run catalog:sync` with a GITHUB_TOKEN to refresh everything live. Repositories added later carry their own captured_at; watchers is null where only search results were available (they report stars there).",
+ "capturedAt": "2026-12-27T03:55:00Z",
+ "repos": {
+  "gabrielecirulli/2048": {
+   "id": 17446152,
+   "owner": "gabrielecirulli",
+   "owner_type": "User",
+   "description": "The source code for 2048 ",
+   "homepage": "https://play2048.co",
+   "language": "JavaScript",
+   "topics": [
+    "2048",
+    "2048-game",
+    "game",
+    "javascript",
+    "online-game",
+    "puzzle-game"
+   ],
+   "license": "MIT",
+   "stars": 13550,
+   "forks": 17737,
+   "watchers": 552,
+   "open_issues": 140,
+   "default_branch": "master",
+   "has_pages": true,
+   "archived": false,
+   "created_at": "2014-03-05T16:03:26Z",
+   "pushed_at": "2024-10-24T13:06:19Z",
+   "releases": []
+  },
+  "Hextris/hextris": {
+   "id": 19886948,
+   "owner": "Hextris",
+   "owner_type": "Organization",
+   "description": "Fast paced HTML5 puzzle game inspired by Tetris!",
+   "homepage": "https://hextris.io",
+   "language": "JavaScript",
+   "topics": [],
+   "license": "NOASSERTION",
+   "stars": 2459,
+   "forks": 1131,
+   "watchers": 111,
+   "open_issues": 29,
+   "default_branch": "gh-pages",
+   "has_pages": true,
+   "archived": false,
+   "created_at": "2014-05-17T13:17:26Z",
+   "pushed_at": "2023-05-13T16:26:15Z",
+   "releases": [
+    {
+     "tag": "v1.1",
+     "name": "First update",
+     "published_at": "2014-08-19T05:09:28Z",
+     "body": "Following Hextris' massively successful release on Twitter, Hacker News, and a plethora of both foreign and domestic news sources we were given a ton of feedback.",
+     "assets": []
+    }
+   ]
+  },
+  "ellisonleao/clumsy-bird": {
+   "id": 16525746,
+   "owner": "ellisonleao",
+   "owner_type": "User",
+   "description": ":bird: :video_game: A MelonJS port of the famous Flappy Bird Game",
+   "homepage": "http://ellisonleao.github.io/clumsy-bird/",
+   "language": "JavaScript",
+   "topics": [
+    "flappy-bird",
+    "game",
+    "game-development",
+    "javascript",
+    "melonjs"
+   ],
+   "license": "GPL-3.0",
+   "stars": 1639,
+   "forks": 1123,
+   "watchers": 0,
+   "open_issues": 3,
+   "default_branch": "master",
+   "has_pages": true,
+   "archived": true,
+   "created_at": "2014-02-04T21:12:20Z",
+   "pushed_at": "2018-04-13T23:19:54Z",
+   "releases": []
+  },
+  "wwwtyro/Astray": {
+   "id": 5053155,
+   "owner": "wwwtyro",
+   "owner_type": "User",
+   "description": "A WebGL maze game built with Three.js and Box2dWeb.",
+   "homepage": "https://wwwtyro.github.io/Astray",
+   "language": "JavaScript",
+   "topics": [],
+   "license": "Unlicense",
+   "stars": 615,
+   "forks": 375,
+   "watchers": 19,
+   "open_issues": 15,
+   "default_branch": "master",
+   "has_pages": true,
+   "archived": false,
+   "created_at": "2012-07-15T03:11:34Z",
+   "pushed_at": "2023-04-09T09:59:48Z",
+   "releases": null
+  },
+  "doublespeakgames/adarkroom": {
+   "id": 11152831,
+   "owner": "doublespeakgames",
+   "owner_type": "Organization",
+   "description": "A Dark Room - A Minimalist Text Adventure",
+   "homepage": null,
+   "language": "JavaScript",
+   "topics": [],
+   "license": "MPL-2.0",
+   "stars": 8470,
+   "forks": 1880,
+   "watchers": 244,
+   "open_issues": 160,
+   "default_branch": "main",
+   "has_pages": true,
+   "archived": false,
+   "created_at": "2013-07-03T14:30:59Z",
+   "pushed_at": "2025-05-23T15:33:06Z",
+   "releases": [
+    {
+     "tag": "1.4",
+     "name": "1.4",
+     "published_at": "2023-06-09T20:58:32Z",
+     "body": "This release adds additional content exploring the aftermath of an event in The Ensign.",
+     "assets": []
+    },
+    {
+     "tag": "1.3.1",
+     "name": "ADR v1.3.1",
+     "published_at": "2013-10-29T22:44:20Z",
+     "body": "Mostly a bug-fix release, but with the new save export feature!",
+     "assets": []
+    },
+    {
+     "tag": "1,3",
+     "name": "ADR v1.3",
+     "published_at": "2013-10-11T21:49:34Z",
+     "body": "",
+     "assets": []
+    },
+    {
+     "tag": "1.2",
+     "name": "Initial ADR release",
+     "published_at": "2013-07-03T15:01:38Z",
+     "body": "",
+     "assets": []
+    }
+   ]
+  },
+  "BKcore/HexGL": {
+   "id": 6090347,
+   "owner": "BKcore",
+   "owner_type": "User",
+   "description": "Source code of HexGL, a futuristic HTML5 racing game",
+   "homepage": "http://hexgl.bkcore.com",
+   "language": "JavaScript",
+   "topics": [],
+   "license": "MIT",
+   "stars": 1760,
+   "forks": 906,
+   "watchers": 102,
+   "open_issues": 31,
+   "default_branch": "master",
+   "has_pages": false,
+   "archived": false,
+   "created_at": "2012-10-05T13:06:07Z",
+   "pushed_at": "2024-06-29T03:59:36Z",
+   "releases": []
+  },
+  "iamkun/tower_game": {
+   "id": 125806847,
+   "owner": "iamkun",
+   "owner_type": "User",
+   "description": "💒 HTML5 Canvas Tower Building Game 🏢🏬🏦🏯🏰",
+   "homepage": "https://iamkun.github.io/tower_game/",
+   "language": "JavaScript",
+   "topics": [
+    "canvas",
+    "game",
+    "html5",
+    "javascript"
+   ],
+   "license": "MIT",
+   "stars": 1624,
+   "forks": 455,
+   "watchers": 31,
+   "open_issues": 7,
+   "default_branch": "master",
+   "has_pages": true,
+   "archived": false,
+   "created_at": "2018-03-19T05:41:07Z",
+   "pushed_at": "2025-08-29T09:43:42Z",
+   "releases": []
+  },
+  "jakesgordon/javascript-racer": {
+   "id": 4679659,
+   "owner": "jakesgordon",
+   "owner_type": "User",
+   "description": "How to build an outrun-style racing game in javascript",
+   "homepage": "https://jakesgordon.com/writing/javascript-racer/",
+   "language": "HTML",
+   "topics": [],
+   "license": "MIT",
+   "stars": 1185,
+   "forks": 518,
+   "watchers": 73,
+   "open_issues": 10,
+   "default_branch": "master",
+   "has_pages": false,
+   "archived": false,
+   "created_at": "2012-06-15T20:21:47Z",
+   "pushed_at": "2025-06-01T22:30:05Z",
+   "releases": null
+  },
+  "jakesgordon/javascript-snakes": {
+   "id": 2457038,
+   "owner": "jakesgordon",
+   "owner_type": "User",
+   "description": "An HTML5 Snakes Game",
+   "homepage": "https://jakesgordon.com/writing/javascript-snakes/",
+   "language": "HTML",
+   "topics": [],
+   "license": "MIT",
+   "stars": 120,
+   "forks": 87,
+   "watchers": 12,
+   "open_issues": 10,
+   "default_branch": "master",
+   "has_pages": false,
+   "archived": false,
+   "created_at": "2011-09-25T23:06:36Z",
+   "pushed_at": "2025-06-01T21:53:11Z",
+   "releases": null
+  },
+  "jakesgordon/javascript-breakout": {
+   "id": 1881999,
+   "owner": "jakesgordon",
+   "owner_type": "User",
+   "description": "An HTML5 canvas implementation of breakout",
+   "homepage": "https://jakesgordon.com/writing/javascript-breakout/",
+   "language": "JavaScript",
+   "topics": [],
+   "license": "NOASSERTION",
+   "stars": 78,
+   "forks": 51,
+   "watchers": 5,
+   "open_issues": 1,
+   "default_branch": "master",
+   "has_pages": false,
+   "archived": false,
+   "created_at": "2011-06-11T18:17:09Z",
+   "pushed_at": "2025-06-01T22:14:25Z",
+   "releases": null
+  },
+  "pinobatch/croom-nes": {
+   "id": 74243988,
+   "owner": "pinobatch",
+   "owner_type": "User",
+   "description": "Concentration Room, a card matching game for NES",
+   "homepage": null,
+   "language": "Assembly",
+   "topics": [],
+   "license": "GPL-3.0",
+   "stars": 5,
+   "forks": 1,
+   "watchers": 1,
+   "open_issues": 1,
+   "default_branch": "master",
+   "has_pages": false,
+   "archived": false,
+   "created_at": "2016-11-20T00:30:28Z",
+   "pushed_at": "2026-12-08T02:21:14Z",
+   "releases": [
+    {
+     "tag": "v0.02a",
+     "name": "Concentration Room 0.02a",
+     "published_at": "2018-10-03T01:51:48Z",
+     "body": "No user-visible changes since 0.02, except a version number change on the title screen. Fixes palette updates occasionally overwriting VRAM with some shuffle seeds and ports the build process to Python 3.",
+     "assets": [
+      {
+       "name": "croom.nes",
+       "size": 24592,
+       "url": "https://github.com/pinobatch/croom-nes/releases/download/v0.02a/croom.nes"
+      }
+     ]
+    }
+   ]
+  },
+  "pinobatch/thwaite-nes": {
+   "id": 74238123,
+   "owner": "pinobatch",
+   "owner_type": "User",
+   "description": "Small town anti-ballistic missile game for NES",
+   "homepage": null,
+   "language": "Assembly",
+   "topics": [],
+   "license": "GPL-3.0",
+   "stars": 32,
+   "forks": 3,
+   "watchers": 1,
+   "open_issues": 4,
+   "default_branch": "master",
+   "has_pages": false,
+   "archived": false,
+   "created_at": "2016-11-19T22:02:45Z",
+   "pushed_at": "2024-05-19T12:50:15Z",
+   "releases": [
+    {
+     "tag": "v0.04",
+     "name": "Thwaite 0.04",
+     "published_at": "2018-10-19T23:38:34Z",
+     "body": "This release contains mostly behind-the-scenes improvements.",
+     "assets": [
+      {
+       "name": "thwaite.nes",
+       "size": 24592,
+       "url": "https://github.com/pinobatch/thwaite-nes/releases/download/v0.04/thwaite.nes"
+      }
+     ]
+    }
+   ]
+  },
+  "pinobatch/rfk-nes": {
+   "id": 139646492,
+   "owner": "pinobatch",
+   "owner_type": "User",
+   "description": "NES port of robotfindskitten for 2 players",
+   "homepage": null,
+   "language": "Assembly",
+   "topics": [],
+   "license": "Zlib",
+   "stars": 7,
+   "forks": 1,
+   "watchers": 1,
+   "open_issues": 1,
+   "default_branch": "master",
+   "has_pages": false,
+   "archived": false,
+   "created_at": "2018-07-03T23:34:27Z",
+   "pushed_at": "2023-07-02T02:12:01Z",
+   "releases": [
+    {
+     "tag": "v0.10",
+     "name": "robotfindskitten v0.10",
+     "published_at": "2018-10-20T16:07:32Z",
+     "body": "This release contains mostly behind-the-scenes improvements.",
+     "assets": [
+      {
+       "name": "robotfindskitten.nes",
+       "size": 32784,
+       "url": "https://github.com/pinobatch/rfk-nes/releases/download/v0.10/robotfindskitten.nes"
+      }
+     ]
+    }
+   ]
+  },
+  "mike42/8bit-table-tennis": {
+   "id": 260893085,
+   "owner": "mike42",
+   "owner_type": "User",
+   "description": "Homebrew 2-player game for the Nintendo Entertainment System (NES)",
+   "homepage": "",
+   "language": "Assembly",
+   "topics": [
+    "6502",
+    "nes"
+   ],
+   "license": "MIT",
+   "stars": 7,
+   "forks": 0,
+   "watchers": 1,
+   "open_issues": 1,
+   "default_branch": "main",
+   "has_pages": false,
+   "archived": false,
+   "created_at": "2020-05-03T11:16:54Z",
+   "pushed_at": "2026-07-12T05:16:01Z",
+   "releases": [
+    {
+     "tag": "v1.0",
+     "name": "v1.0",
+     "published_at": "2020-05-14T23:59:48Z",
+     "body": "Initial release.",
+     "assets": [
+      {
+       "name": "table_tennis_v1.0.nes",
+       "size": 40976,
+       "url": "https://github.com/mike42/8bit-table-tennis/releases/download/v1.0/table_tennis_v1.0.nes"
+      }
+     ]
+    }
+   ]
+  },
+  "heaven-hm/roborun-nes": {
+   "id": 353042388,
+   "owner": "heaven-hm",
+   "owner_type": "User",
+   "description": "RoboRun-NES is platform NES game created in C for homebrew project.",
+   "homepage": "",
+   "language": "Assembly",
+   "topics": [
+    "game-console",
+    "nes",
+    "nes-c",
+    "nes-controller",
+    "nes-dev",
+    "nes-development",
+    "nes-doug",
+    "nes-emulator",
+    "nes-game",
+    "nes-games",
+    "nes-homebrew",
+    "nes-mario",
+    "nes-mojontwins",
+    "nes-platform",
+    "nes-rom",
+    "nes-shiru",
+    "nintendo"
+   ],
+   "license": "GPL-3.0",
+   "stars": 10,
+   "forks": 1,
+   "watchers": 1,
+   "open_issues": 0,
+   "default_branch": "main",
+   "has_pages": false,
+   "archived": false,
+   "created_at": "2021-03-30T15:03:58Z",
+   "pushed_at": "2021-04-06T15:05:26Z",
+   "releases": [
+    {
+     "tag": "1.1",
+     "name": "RoboRun 1.1",
+     "published_at": "2021-04-06T15:05:26Z",
+     "body": "",
+     "assets": [
+      {
+       "name": "RoboRun-NES_1.1.nes",
+       "size": 40976,
+       "url": "https://github.com/heaven-hm/roborun-nes/releases/download/1.1/RoboRun-NES_1.1.nes"
+      }
+     ]
+    },
+    {
+     "tag": "1.0",
+     "name": "RoboRun 1.0",
+     "published_at": "2021-03-30T20:23:24Z",
+     "body": "",
+     "assets": [
+      {
+       "name": "RoboRun-NES.nes",
+       "size": 40976,
+       "url": "https://github.com/heaven-hm/roborun-nes/releases/download/1.0/RoboRun-NES.nes"
+      }
+     ]
+    }
+   ]
+  },
+  "Obalfour/Flooder": {
+   "id": 455802397,
+   "owner": "Obalfour",
+   "owner_type": "User",
+   "description": "A puzzle game that works in original Nintendo Game Boy Color hardware.",
+   "homepage": "",
+   "language": "C",
+   "topics": [
+    "analogue-pocket",
+    "game",
+    "gameboy",
+    "gbc",
+    "homebrew"
+   ],
+   "license": "MIT",
+   "stars": 16,
+   "forks": 0,
+   "watchers": 2,
+   "open_issues": 0,
+   "default_branch": "main",
+   "has_pages": false,
+   "archived": false,
+   "created_at": "2022-02-05T07:13:39Z",
+   "pushed_at": "2025-09-03T20:54:34Z",
+   "releases": []
+  },
+  "SimonLarsen/tobutobugirl": {
+   "id": 22703203,
+   "owner": "SimonLarsen",
+   "owner_type": "User",
+   "description": "An arcade platformer homebrew game for the Game Boy",
+   "homepage": "http://tangramgames.dk/tobutobugirl",
+   "language": "C",
+   "topics": [
+    "game-boy",
+    "gameboy",
+    "gbdk",
+    "homebrew"
+   ],
+   "license": "MIT",
+   "stars": 308,
+   "forks": 10,
+   "watchers": 13,
+   "open_issues": 0,
+   "default_branch": "master",
+   "has_pages": false,
+   "archived": false,
+   "created_at": "2014-08-07T00:47:54Z",
+   "pushed_at": "2019-01-26T23:53:27Z",
+   "releases": []
+  },
+  "AntonioND/ucity": {
+   "id": 55847756,
+   "owner": "AntonioND",
+   "owner_type": "User",
+   "description": "The open-source city building game for Game Boy Color.",
+   "homepage": "https://codeberg.org/SkyLyrac/ucity",
+   "language": "Assembly",
+   "topics": [
+    "assembly",
+    "assembly-language",
+    "city-builder",
+    "city-simulation",
+    "game",
+    "gameboy"
+   ],
+   "license": null,
+   "stars": 492,
+   "forks": 16,
+   "watchers": null,
+   "open_issues": 0,
+   "default_branch": "master",
+   "has_pages": false,
+   "archived": false,
+   "created_at": "2016-04-09T14:10:47Z",
+   "pushed_at": "2026-01-25T01:04:17Z",
+   "releases": [
+    {
+     "tag": "v1.3",
+     "name": "Version 1.3",
+     "published_at": "2025-08-08T22:25:39Z",
+     "body": "",
+     "assets": [
+      {
+       "name": "ucity.gbc",
+       "size": 131072,
+       "url": "https://github.com/AntonioND/ucity/releases/download/v1.3/ucity.gbc"
+      },
+      {
+       "name": "ucity_compat.gbc",
+       "size": 131072,
+       "url": "https://github.com/AntonioND/ucity/releases/download/v1.3/ucity_compat.gbc"
+      }
+     ]
+    },
+    {
+     "tag": "v1.2",
+     "name": "Version 1.2",
+     "published_at": "2018-01-31T01:59:31Z",
+     "body": "",
+     "assets": [
+      {
+       "name": "ucity.gbc",
+       "size": 131072,
+       "url": "https://github.com/AntonioND/ucity/releases/download/v1.2/ucity.gbc"
+      },
+      {
+       "name": "ucity_compat.gbc",
+       "size": 131072,
+       "url": "https://github.com/AntonioND/ucity/releases/download/v1.2/ucity_compat.gbc"
+      }
+     ]
+    },
+    {
+     "tag": "v1.1",
+     "name": "Version 1.1",
+     "published_at": "2017-12-12T20:28:02Z",
+     "body": "",
+     "assets": [
+      {
+       "name": "ucity.gbc",
+       "size": 131072,
+       "url": "https://github.com/AntonioND/ucity/releases/download/v1.1/ucity.gbc"
+      }
+     ]
+    },
+    {
+     "tag": "v1.0",
+     "name": "Version 1.0",
+     "published_at": "2017-06-14T23:24:23Z",
+     "body": "",
+     "assets": [
+      {
+       "name": "ucity.gbc",
+       "size": 131072,
+       "url": "https://github.com/AntonioND/ucity/releases/download/v1.0/ucity.gbc"
+      }
+     ]
+    }
+   ],
+   "captured_at": "2026-12-27T19:40:00Z"
+  },
+  "AntonioND/geometrix": {
+   "id": 47076639,
+   "owner": "AntonioND",
+   "owner_type": "User",
+   "description": "A puzzle game for GB and GBC.",
+   "homepage": "https://codeberg.org/SkyLyrac/geometrix",
+   "language": "Assembly",
+   "topics": [
+    "assembly",
+    "assembly-language",
+    "game",
+    "gameboy"
+   ],
+   "license": null,
+   "stars": 32,
+   "forks": 5,
+   "watchers": null,
+   "open_issues": 0,
+   "default_branch": "master",
+   "has_pages": false,
+   "archived": true,
+   "created_at": "2015-11-29T19:18:55Z",
+   "pushed_at": "2026-01-25T01:53:26Z",
+   "releases": [
+    {
+     "tag": "v1.0.0",
+     "name": "Version 1.0.0",
+     "published_at": "2016-01-29T22:08:52Z",
+     "body": "",
+     "assets": []
+    }
+   ],
+   "captured_at": "2026-12-27T19:40:00Z"
+  },
+  "DevEd2/Rebound": {
+   "id": 382044657,
+   "owner": "DevEd2",
+   "owner_type": "User",
+   "description": "Bouncing ball game for Game Boy Color",
+   "homepage": "",
+   "language": "Assembly",
+   "topics": [
+    "game",
+    "game-boy-color",
+    "gbcompo21"
+   ],
+   "license": "MIT",
+   "stars": 8,
+   "forks": 1,
+   "watchers": 2,
+   "open_issues": 0,
+   "default_branch": "main",
+   "has_pages": false,
+   "archived": true,
+   "created_at": "2021-07-01T13:36:17Z",
+   "pushed_at": "2025-05-26T21:42:27Z",
+   "releases": [
+    {
+     "tag": "GBCompo21-v1.4.3",
+     "name": "GBCompo 2021 demo, revision 1.4.3",
+     "published_at": "2021-10-01T02:40:44Z",
+     "body": "",
+     "assets": [
+      {
+       "name": "Rebound.gbc",
+       "size": 131072,
+       "url": "https://github.com/DevEd2/Rebound/releases/download/GBCompo21-v1.4.3/Rebound.gbc"
+      }
+     ]
+    },
+    {
+     "tag": "GBCompo21-v1.4.2",
+     "name": "GBCompo 2021 demo, revision 1.4.2",
+     "published_at": "2021-09-29T23:06:42Z",
+     "body": "",
+     "assets": [
+      {
+       "name": "Rebound.gbc",
+       "size": 131072,
+       "url": "https://github.com/DevEd2/Rebound/releases/download/GBCompo21-v1.4.2/Rebound.gbc"
+      }
+     ]
+    },
+    {
+     "tag": "GBCompo21-v1.4.1",
+     "name": "GBCompo 2021 demo, revision 1.4.1",
+     "published_at": "2021-09-27T01:08:37Z",
+     "body": "",
+     "assets": []
+    },
+    {
+     "tag": "GBCompo21-v1.4",
+     "name": "GBCompo 2021 demo, revision 1.4",
+     "published_at": "2021-09-26T20:13:52Z",
+     "body": "",
+     "assets": [
+      {
+       "name": "Rebound.gbc",
+       "size": 131072,
+       "url": "https://github.com/DevEd2/Rebound/releases/download/GBCompo21-v1.4/Rebound.gbc"
+      }
+     ]
+    }
+   ],
+   "captured_at": "2026-12-27T19:40:00Z"
+  },
+  "MasterIV/PostBot": {
+   "id": 119229167,
+   "owner": "MasterIV",
+   "owner_type": "User",
+   "description": "Post Bot game for classic gameboy",
+   "homepage": "https://cloudboy.iv-dev.de/play.php?game=PostBot",
+   "language": "C",
+   "topics": [],
+   "license": "MIT",
+   "stars": 8,
+   "forks": 3,
+   "watchers": null,
+   "open_issues": 0,
+   "default_branch": "master",
+   "has_pages": false,
+   "archived": false,
+   "created_at": "2018-01-28T05:00:46Z",
+   "pushed_at": "2020-10-02T07:54:32Z",
+   "releases": [],
+   "captured_at": "2026-12-27T19:40:00Z"
+  },
+  "QuinnPainter/CrossConnect": {
+   "id": 461631936,
+   "owner": "QuinnPainter",
+   "owner_type": "User",
+   "description": "A puzzle game for the Game Boy / Game Boy Color",
+   "homepage": "",
+   "language": "C",
+   "topics": [
+    "gameboy",
+    "gameboy-color",
+    "homebrew"
+   ],
+   "license": "MIT",
+   "stars": 6,
+   "forks": 0,
+   "watchers": null,
+   "open_issues": 1,
+   "default_branch": "main",
+   "has_pages": false,
+   "archived": false,
+   "created_at": "2022-02-20T22:19:25Z",
+   "pushed_at": "2022-07-19T15:35:01Z",
+   "releases": [
+    {
+     "tag": "1.0",
+     "name": "v1.0",
+     "published_at": "2022-05-13T16:34:07Z",
+     "body": "",
+     "assets": [
+      {
+       "name": "CrossConnect.gbc",
+       "size": 32768,
+       "url": "https://github.com/QuinnPainter/CrossConnect/releases/download/1.0/CrossConnect.gbc"
+      }
+     ]
+    }
+   ],
+   "captured_at": "2026-12-27T19:40:00Z"
+  },
+  "QuinnPainter/Renegade-Rush": {
+   "id": 382122456,
+   "owner": "QuinnPainter",
+   "owner_type": "User",
+   "description": "A work-in-progess homebrew game for the Gameboy.",
+   "homepage": "https://quinnp.itch.io/renegade-rush",
+   "language": "Assembly",
+   "topics": [
+    "gameboy",
+    "homebrew",
+    "retrogaming"
+   ],
+   "license": "MIT",
+   "stars": 5,
+   "forks": 0,
+   "watchers": null,
+   "open_issues": 1,
+   "default_branch": "main",
+   "has_pages": false,
+   "archived": false,
+   "created_at": "2021-07-01T18:26:20Z",
+   "pushed_at": "2022-07-19T15:37:36Z",
+   "releases": [
+    {
+     "tag": "v1.0",
+     "name": "v1.0 (GB Compo 21 Version)",
+     "published_at": "2021-10-01T09:11:14Z",
+     "body": "",
+     "assets": [
+      {
+       "name": "RenegadeRush.gb",
+       "size": 65536,
+       "url": "https://github.com/QuinnPainter/Renegade-Rush/releases/download/v1.0/RenegadeRush.gb"
+      }
+     ]
+    }
+   ],
+   "captured_at": "2026-12-27T19:40:00Z"
+  },
+  "ajgalan/el-dueloroso": {
+   "id": 406374788,
+   "owner": "ajgalan",
+   "owner_type": "User",
+   "description": "El Dueloroso",
+   "homepage": "",
+   "language": "C",
+   "topics": [
+    "arcade",
+    "c",
+    "gameboy",
+    "gbcompo21",
+    "gbdev",
+    "gbdk",
+    "gbdk-2020",
+    "homebrew",
+    "western"
+   ],
+   "license": "GPL-3.0",
+   "stars": 5,
+   "forks": 1,
+   "watchers": null,
+   "open_issues": 0,
+   "default_branch": "master",
+   "has_pages": false,
+   "archived": false,
+   "created_at": "2021-09-14T13:18:34Z",
+   "pushed_at": "2021-12-20T21:59:45Z",
+   "releases": [
+    {
+     "tag": "v1.2",
+     "name": "El Dueloroso 1.2",
+     "published_at": "2021-12-20T22:02:58Z",
+     "body": "",
+     "assets": [
+      {
+       "name": "ElDueloroso.gb",
+       "size": 65536,
+       "url": "https://github.com/ajgalan/el-dueloroso/releases/download/v1.2/ElDueloroso.gb"
+      },
+      {
+       "name": "ElDueloroso.pocket",
+       "size": 65536,
+       "url": "https://github.com/ajgalan/el-dueloroso/releases/download/v1.2/ElDueloroso.pocket"
+      }
+     ]
+    },
+    {
+     "tag": "v1.1",
+     "name": "El Dueloroso 1.1",
+     "published_at": "2021-09-18T09:29:25Z",
+     "body": "",
+     "assets": [
+      {
+       "name": "ElDueloroso.gb",
+       "size": 65536,
+       "url": "https://github.com/ajgalan/el-dueloroso/releases/download/v1.1/ElDueloroso.gb"
+      }
+     ]
+    },
+    {
+     "tag": "v1.0",
+     "name": "El Dueloroso 1.0",
+     "published_at": "2021-09-14T13:31:15Z",
+     "body": "",
+     "assets": [
+      {
+       "name": "ElDueloroso.gb",
+       "size": 65536,
+       "url": "https://github.com/ajgalan/el-dueloroso/releases/download/v1.0/ElDueloroso.gb"
+      }
+     ]
+    }
+   ],
+   "captured_at": "2026-12-27T19:40:00Z"
+  },
+  "drludos/GBcorp": {
+   "id": 412213581,
+   "owner": "drludos",
+   "owner_type": "User",
+   "description": "A Game Boy game that rewards you for playing it on several console models!",
+   "homepage": "https://drludos.itch.io/gb-corp",
+   "language": "C",
+   "topics": [
+    "game",
+    "gameboy"
+   ],
+   "license": "MIT",
+   "stars": 19,
+   "forks": 2,
+   "watchers": null,
+   "open_issues": 1,
+   "default_branch": "main",
+   "has_pages": false,
+   "archived": false,
+   "created_at": "2021-09-30T20:14:05Z",
+   "pushed_at": "2023-03-30T21:27:51Z",
+   "releases": [
+    {
+     "tag": "2.0",
+     "name": "v2.0 Full (commercial) version",
+     "published_at": "2023-03-22T21:06:54Z",
+     "body": "",
+     "assets": []
+    },
+    {
+     "tag": "1.0",
+     "name": "Game Boy Competition 2021 release",
+     "published_at": "2021-09-30T20:33:05Z",
+     "body": "",
+     "assets": [
+      {
+       "name": "gbcorp.gb",
+       "size": 32768,
+       "url": "https://github.com/drludos/GBcorp/releases/download/1.0/gbcorp.gb"
+      }
+     ]
+    }
+   ],
+   "captured_at": "2026-12-27T19:40:00Z"
+  },
+  "etdv-thevoid/rex-runner-gb": {
+   "id": 832810411,
+   "owner": "etdv-thevoid",
+   "owner_type": "User",
+   "description": "A clone of Google Chrome's popular game built for the Game Boy",
+   "homepage": "https://hh.gbdev.io/game/rex-runner-gb",
+   "language": "Assembly",
+   "topics": [
+    "dinorun",
+    "gameboy",
+    "gameboy-color",
+    "gb",
+    "gbc",
+    "gbz80",
+    "rgbds"
+   ],
+   "license": "MIT",
+   "stars": 2,
+   "forks": 0,
+   "watchers": null,
+   "open_issues": 0,
+   "default_branch": "main",
+   "has_pages": false,
+   "archived": false,
+   "created_at": "2024-07-23T19:11:32Z",
+   "pushed_at": "2024-08-09T03:03:54Z",
+   "releases": [
+    {
+     "tag": "v1.3.1",
+     "name": "v1.3.1",
+     "published_at": "2024-08-09T03:03:55Z",
+     "body": "",
+     "assets": [
+      {
+       "name": "rex-runner.gb",
+       "size": 32768,
+       "url": "https://github.com/etdv-thevoid/rex-runner-gb/releases/download/v1.3.1/rex-runner.gb"
+      }
+     ]
+    },
+    {
+     "tag": "v1.3.0",
+     "name": "v1.3.0 - Final",
+     "published_at": "2024-08-04T18:20:02Z",
+     "body": "",
+     "assets": [
+      {
+       "name": "rex-runner.gb",
+       "size": 32768,
+       "url": "https://github.com/etdv-thevoid/rex-runner-gb/releases/download/v1.3.0/rex-runner.gb"
+      }
+     ]
+    },
+    {
+     "tag": "v1.2.1",
+     "name": "v1.2.1 - Bug fix patch",
+     "published_at": "2024-08-03T21:15:34Z",
+     "body": "",
+     "assets": [
+      {
+       "name": "rex-runner.gb",
+       "size": 32768,
+       "url": "https://github.com/etdv-thevoid/rex-runner-gb/releases/download/v1.2.1/rex-runner.gb"
+      }
+     ]
+    },
+    {
+     "tag": "v1.2.0",
+     "name": "v1.2.0 - Now with Color! (And secrets...)",
+     "published_at": "2024-08-02T22:22:51Z",
+     "body": "",
+     "assets": [
+      {
+       "name": "rex-runner.gb",
+       "size": 32768,
+       "url": "https://github.com/etdv-thevoid/rex-runner-gb/releases/download/v1.2.0/rex-runner.gb"
+      }
+     ]
+    }
+   ],
+   "captured_at": "2026-12-27T19:40:00Z"
+  },
+  "mdsteele/big2small": {
+   "id": 310974295,
+   "owner": "mdsteele",
+   "owner_type": "User",
+   "description": "A puzzle game for the Game Boy",
+   "homepage": "https://mdsteele.games/big2small/",
+   "language": "Assembly",
+   "topics": [
+    "gameboy",
+    "puzzle-game"
+   ],
+   "license": "GPL-3.0",
+   "stars": 19,
+   "forks": 0,
+   "watchers": null,
+   "open_issues": 0,
+   "default_branch": "main",
+   "has_pages": true,
+   "archived": false,
+   "created_at": "2020-11-08T03:00:09Z",
+   "pushed_at": "2026-09-23T13:28:59Z",
+   "releases": [
+    {
+     "tag": "v1.0.0",
+     "name": "Big2Small version 1.0.0",
+     "published_at": "2021-10-22T14:00:30Z",
+     "body": "",
+     "assets": [
+      {
+       "name": "big2small.gb",
+       "size": 65536,
+       "url": "https://github.com/mdsteele/big2small/releases/download/v1.0.0/big2small.gb"
+      }
+     ]
+    }
+   ],
+   "captured_at": "2026-12-27T19:40:00Z"
+  },
+  "gcoulby/JP": {
+   "id": 376814120,
+   "owner": "gcoulby",
+   "owner_type": "User",
+   "description": "A casual Homebrew Nintendo Gameboy game developed in C using Gameboy Development Kit. ",
+   "homepage": null,
+   "language": "Assembly",
+   "topics": [],
+   "license": "MIT",
+   "stars": 0,
+   "forks": 0,
+   "watchers": null,
+   "open_issues": 0,
+   "default_branch": "master",
+   "has_pages": false,
+   "archived": false,
+   "created_at": "2021-06-14T12:24:21Z",
+   "pushed_at": "2021-06-15T12:21:17Z",
+   "releases": [],
+   "captured_at": "2026-12-27T19:40:00Z"
+  },
+  "jcnmsg/Escape-Obliterizer-GBC": {
+   "id": 172608202,
+   "owner": "jcnmsg",
+   "owner_type": "User",
+   "description": "Escape Obliterizer DX for the Game Boy Color, developed using the Game Boy Development Kit (GBDK).",
+   "homepage": "",
+   "language": "C",
+   "topics": [],
+   "license": "GPL-3.0",
+   "stars": 3,
+   "forks": 0,
+   "watchers": null,
+   "open_issues": 0,
+   "default_branch": "master",
+   "has_pages": false,
+   "archived": false,
+   "created_at": "2019-02-26T00:33:17Z",
+   "pushed_at": "2022-10-01T23:28:57Z",
+   "releases": [
+    {
+     "tag": "1.0.0",
+     "name": "1.0.0",
+     "published_at": "2022-10-01T23:28:58Z",
+     "body": "",
+     "assets": [
+      {
+       "name": "escape-obliterizer.gb",
+       "size": 32768,
+       "url": "https://github.com/jcnmsg/Escape-Obliterizer-GBC/releases/download/1.0.0/escape-obliterizer.gb"
+      },
+      {
+       "name": "escape_obliterizer-non-backlit.gb",
+       "size": 32768,
+       "url": "https://github.com/jcnmsg/Escape-Obliterizer-GBC/releases/download/1.0.0/escape_obliterizer-non-backlit.gb"
+      }
+     ]
+    }
+   ],
+   "captured_at": "2026-12-27T19:40:00Z"
+  },
+  "NovaSquirrel/DABG": {
+   "id": 41580191,
+   "owner": "NovaSquirrel",
+   "owner_type": "User",
+   "description": "an arcade-style platformer for the NES that plays similarly to Bubble Bobble",
+   "homepage": "",
+   "language": "Assembly",
+   "topics": [],
+   "license": "Zlib",
+   "stars": 13,
+   "forks": 3,
+   "watchers": null,
+   "open_issues": 6,
+   "default_branch": "master",
+   "has_pages": false,
+   "archived": false,
+   "created_at": "2015-08-29T04:06:52Z",
+   "pushed_at": "2026-12-15T22:37:55Z",
+   "releases": [
+    {
+     "tag": "v2",
+     "name": "Quadruple Action Blaster Guys",
+     "published_at": "2016-07-03T01:27:47Z",
+     "body": "",
+     "assets": [
+      {
+       "name": "dabg.nes",
+       "size": 32784,
+       "url": "https://github.com/NovaSquirrel/DABG/releases/download/v2/dabg.nes"
+      }
+     ]
+    },
+    {
+     "tag": "v1",
+     "name": "DABG Action 53 version",
+     "published_at": "2015-08-29T04:11:31Z",
+     "body": "",
+     "assets": [
+      {
+       "name": "dabg.nes",
+       "size": 32784,
+       "url": "https://github.com/NovaSquirrel/DABG/releases/download/v1/dabg.nes"
+      }
+     ]
+    }
+   ],
+   "captured_at": "2026-12-27T19:40:00Z"
+  },
+  "pubby/lunarlimit": {
+   "id": 89182392,
+   "owner": "pubby",
+   "owner_type": "User",
+   "description": "Ludum Dare NES Shmup",
+   "homepage": null,
+   "language": "Assembly",
+   "topics": [],
+   "license": null,
+   "stars": 12,
+   "forks": 2,
+   "watchers": null,
+   "open_issues": 0,
+   "default_branch": "master",
+   "has_pages": false,
+   "archived": false,
+   "created_at": "2017-04-24T00:39:40Z",
+   "pushed_at": "2017-04-27T01:18:22Z",
+   "releases": [],
+   "captured_at": "2026-12-27T19:40:00Z"
+  },
+  "magwo/elevatorsaga": {
+   "id": 22974255,
+   "owner": "magwo",
+   "owner_type": "User",
+   "description": "The elevator programming game!",
+   "homepage": "http://play.elevatorsaga.com",
+   "language": "JavaScript",
+   "topics": [],
+   "license": "MIT",
+   "stars": 2561,
+   "forks": 351,
+   "watchers": null,
+   "open_issues": 42,
+   "default_branch": "master",
+   "has_pages": true,
+   "archived": false,
+   "created_at": "2014-08-15T01:28:03Z",
+   "pushed_at": "2022-11-21T23:38:16Z",
+   "releases": [],
+   "captured_at": "2026-12-27T19:40:00Z"
+  },
+  "wayou/t-rex-runner": {
+   "id": 27298230,
+   "owner": "wayou",
+   "owner_type": "User",
+   "description": "the t-rex runner game extracted from chromium",
+   "homepage": "https://chromedino.com",
+   "language": "JavaScript",
+   "topics": [
+    "chrome",
+    "easter-egg",
+    "google",
+    "javascript",
+    "t-rex-runner"
+   ],
+   "license": "BSD-3-Clause",
+   "stars": 2204,
+   "forks": 1330,
+   "watchers": null,
+   "open_issues": 20,
+   "default_branch": "gh-pages",
+   "has_pages": true,
+   "archived": false,
+   "created_at": "2014-11-29T10:04:04Z",
+   "pushed_at": "2024-07-28T08:43:00Z",
+   "releases": [],
+   "captured_at": "2026-12-27T19:40:00Z"
+  },
+  "jackrugile/radius-raid-js13k": {
+   "id": 12802491,
+   "owner": "jackrugile",
+   "owner_type": "User",
+   "description": "Radius Raid is a space themed shoot 'em up where you must blast away unrelenting enemies before they destroy you. The game features 13 enemy types, 5 powerups, parallax backgrounds, retro sound effects, and locally stored stats.",
+   "homepage": "http://js13kgames.com/entries/radius-raid",
+   "language": "JavaScript",
+   "topics": [
+    "game",
+    "javascript",
+    "js13k",
+    "js13kgames",
+    "radius-raid"
+   ],
+   "license": "MIT",
+   "stars": 272,
+   "forks": 82,
+   "watchers": null,
+   "open_issues": 2,
+   "default_branch": "master",
+   "has_pages": false,
+   "archived": false,
+   "created_at": "2013-09-13T05:51:06Z",
+   "pushed_at": "2024-04-23T15:59:37Z",
+   "releases": [],
+   "captured_at": "2026-12-27T19:40:00Z"
+  },
+  "jackrugile/spacepi-js13k": {
+   "id": 5662912,
+   "owner": "jackrugile",
+   "owner_type": "User",
+   "description": "SpacePi is a mouse accuracy/agility game revolving around the defense of 13 bases in the most desolate regions of space.",
+   "homepage": "http://js13kgames.com/entries/spacepi/",
+   "language": "HTML",
+   "topics": [
+    "game",
+    "javascript",
+    "js13k",
+    "js13kgames",
+    "spacepi"
+   ],
+   "license": "MIT",
+   "stars": 57,
+   "forks": 19,
+   "watchers": null,
+   "open_issues": 0,
+   "default_branch": "master",
+   "has_pages": false,
+   "archived": false,
+   "created_at": "2012-09-03T19:10:35Z",
+   "pushed_at": "2024-05-16T02:15:41Z",
+   "releases": [],
+   "captured_at": "2026-12-27T19:40:00Z"
+  },
+  "jackrugile/elematter-js13k": {
+   "id": 23138414,
+   "owner": "jackrugile",
+   "owner_type": "User",
+   "description": "A simple tower defense game for js13k 2014",
+   "homepage": "http://js13kgames.com/entries/elematter",
+   "language": "JavaScript",
+   "topics": [
+    "elematter",
+    "game",
+    "javascript",
+    "js13k",
+    "js13kgames",
+    "tower-defense"
+   ],
+   "license": "MIT",
+   "stars": 53,
+   "forks": 17,
+   "watchers": null,
+   "open_issues": 0,
+   "default_branch": "master",
+   "has_pages": false,
+   "archived": false,
+   "created_at": "2014-08-20T06:28:26Z",
+   "pushed_at": "2014-09-13T10:54:13Z",
+   "releases": [],
+   "captured_at": "2026-12-27T19:40:00Z"
+  },
+  "KilledByAPixel/SpaceHuggers": {
+   "id": 405834339,
+   "owner": "KilledByAPixel",
+   "owner_type": "User",
+   "description": "A roguelike platformer with destructible environments in 13KB of JavaScript",
+   "homepage": "https://killedbyapixel.github.io/SpaceHuggers/",
+   "language": "JavaScript",
+   "topics": [
+    "game",
+    "javascript",
+    "js13k",
+    "physics",
+    "rendering",
+    "roguelike"
+   ],
+   "license": "GPL-3.0",
+   "stars": 291,
+   "forks": 87,
+   "watchers": null,
+   "open_issues": 0,
+   "default_branch": "main",
+   "has_pages": true,
+   "archived": false,
+   "created_at": "2021-09-13T04:39:38Z",
+   "pushed_at": "2026-11-15T23:28:52Z",
+   "releases": [
+    {
+     "tag": "v1.0",
+     "name": "js13k build",
+     "published_at": "2021-09-18T23:03:30Z",
+     "body": "",
+     "assets": [
+      {
+       "name": "SpaceHuggers.zip",
+       "size": 13289,
+       "url": "https://github.com/KilledByAPixel/SpaceHuggers/releases/download/v1.0/SpaceHuggers.zip"
+      }
+     ]
+    }
+   ],
+   "captured_at": "2026-12-27T19:40:00Z"
+  },
+  "Quinten/black-hole-square": {
+   "id": 395717282,
+   "owner": "Quinten",
+   "owner_type": "User",
+   "description": "A puzzle game for js13k 2021",
+   "homepage": "https://quinten.github.io/black-hole-square/",
+   "language": "JavaScript",
+   "topics": [
+    "game",
+    "javascript-game",
+    "js13k",
+    "js13kgames2021",
+    "mobile-game",
+    "puzzle-game",
+    "pwa",
+    "touch-friendly",
+    "webmonetization"
+   ],
+   "license": "MIT",
+   "stars": 65,
+   "forks": 29,
+   "watchers": null,
+   "open_issues": 0,
+   "default_branch": "master",
+   "has_pages": true,
+   "archived": false,
+   "created_at": "2021-08-13T16:15:35Z",
+   "pushed_at": "2026-02-16T06:49:51Z",
+   "releases": [],
+   "captured_at": "2026-12-27T19:40:00Z"
+  },
+  "SalvatorePreviti/js13k-2020": {
+   "id": 287256092,
+   "owner": "SalvatorePreviti",
+   "owner_type": "User",
+   "description": "Island Not Found - a game for js13k 2020",
+   "homepage": "https://js13kgames.com/entries/island-not-found",
+   "language": "TypeScript",
+   "topics": [
+    "game",
+    "island",
+    "js13k",
+    "js13kgames",
+    "js13kgames2020",
+    "raymarching",
+    "sdf",
+    "typescript",
+    "webgl",
+    "webgl2"
+   ],
+   "license": "MIT",
+   "stars": 56,
+   "forks": 9,
+   "watchers": null,
+   "open_issues": 0,
+   "default_branch": "biscuit",
+   "has_pages": true,
+   "archived": false,
+   "created_at": "2020-08-13T11:03:48Z",
+   "pushed_at": "2021-01-20T16:42:52Z",
+   "releases": [],
+   "captured_at": "2026-12-27T19:40:00Z"
+  },
+  "maxwellito/breaklock": {
+   "id": 87130272,
+   "owner": "maxwellito",
+   "owner_type": "User",
+   "description": "Web game, hybrid of Mastermind and the Android pattern lock",
+   "homepage": "https://maxwellito.github.io/breaklock/",
+   "language": "JavaScript",
+   "topics": [
+    "game",
+    "puzzle",
+    "pwa",
+    "webgame"
+   ],
+   "license": "MIT",
+   "stars": 335,
+   "forks": 70,
+   "watchers": null,
+   "open_issues": 11,
+   "default_branch": "main",
+   "has_pages": true,
+   "archived": false,
+   "created_at": "2017-04-03T23:27:16Z",
+   "pushed_at": "2026-10-21T07:11:09Z",
+   "releases": [],
+   "captured_at": "2026-12-27T19:40:00Z"
+  }
+ }
+}

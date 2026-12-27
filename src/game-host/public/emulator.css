@@ -1,0 +1,23 @@
+html,body{margin:0;height:100%;background:#000;color:#c7d5e0;font:14px Arial,Helvetica,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+#screen{position:absolute;inset:0}
+#screen canvas,#gb-canvas{image-rendering:pixelated;image-rendering:crisp-edges}
+#gb-canvas{max-width:100%;max-height:100%;aspect-ratio:10/9;height:100%;width:auto;background:#000}
+.start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;border:0;cursor:pointer;color:#fff;background:radial-gradient(circle at 50% 40%,#1b2a3d 0,#05080c 70%);font:inherit;z-index:5}
+.start-title{font-size:clamp(20px,4vw,34px);letter-spacing:.04em;text-shadow:0 2px 12px #000}
+.start-cta{font-size:13px;color:#66c0f4;text-transform:uppercase;letter-spacing:.14em;opacity:.5;transition:opacity .2s}
+.start.ready .start-cta{opacity:1;animation:pulse 1.6s ease-in-out infinite}
+.start[hidden]{display:none}
+@keyframes pulse{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.start.ready .start-cta{animation:none}}
+.error{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:80%;background:#3a1212;color:#ffd0d0;border:1px solid #a34c25;padding:16px 20px;border-radius:4px;z-index:6;text-align:center}
+.touch{position:absolute;inset:auto 0 0 0;height:42%;pointer-events:none;z-index:4}
+.touch button{pointer-events:auto;position:absolute;border:0;color:#fff;background:rgba(255,255,255,.16);border-radius:50%;font:bold 14px Arial;touch-action:none;-webkit-tap-highlight-color:transparent}
+.touch button:active,.touch button.on{background:rgba(102,192,244,.55)}
+.dpad{position:absolute;left:4%;bottom:12%;width:150px;height:150px}
+.dpad button{width:50px;height:50px;border-radius:8px}
+.dpad [data-btn=UP]{left:50px;top:0}.dpad [data-btn=DOWN]{left:50px;top:100px}.dpad [data-btn=LEFT]{left:0;top:50px}.dpad [data-btn=RIGHT]{left:100px;top:50px}
+.ab{position:absolute;right:4%;bottom:14%;width:150px;height:110px}
+.ab [data-btn=A]{right:0;top:0;width:64px;height:64px}.ab [data-btn=B]{left:0;top:40px;width:64px;height:64px}
+.meta{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);width:200px;height:34px}
+.meta button{position:relative;width:90px;height:30px;border-radius:15px;font-size:11px;margin:0 4px}

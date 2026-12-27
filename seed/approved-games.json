@@ -1,0 +1,1007 @@
+{
+  "_comment": "Curated publishing decisions for the seed catalog. Metadata (descriptions, stars, artwork, versions) is NOT written here: it is extracted from each repository by scripts/build-seed-snapshot.ts or live by the GitHub sync. This file only records what an administrator would decide during review: which build to host, genre, and license confirmation notes.",
+  "games": [
+    {
+      "repo": "gabrielecirulli/2048",
+      "kind": "html5",
+      "adapter": "html5-static",
+      "build": {
+        "ref": "master",
+        "path": "",
+        "entry": "index.html"
+      },
+      "genres": [
+        "Puzzle"
+      ],
+      "tags": [
+        "Casual",
+        "Singleplayer",
+        "Minimalist"
+      ],
+      "featured": 1,
+      "licenseNote": "MIT License (LICENSE.txt).",
+      "controls": [
+        {
+          "action": "Slide tiles",
+          "keys": "Arrow keys, WASD or Vim keys (H J K L)"
+        },
+        {
+          "action": "Slide tiles (touch)",
+          "keys": "Swipe"
+        }
+      ]
+    },
+    {
+      "repo": "Hextris/hextris",
+      "kind": "html5",
+      "adapter": "html5-static",
+      "build": {
+        "ref": "gh-pages",
+        "path": "",
+        "entry": "index.html"
+      },
+      "genres": [
+        "Puzzle",
+        "Arcade"
+      ],
+      "tags": [
+        "Fast-Paced",
+        "Colorful",
+        "Singleplayer"
+      ],
+      "featured": 2,
+      "licenseNote": "GitHub reports NOASSERTION; LICENSE.md contains the GNU GPL v3 text. Confirmed GPL-3.0 by review.",
+      "controls": [
+        {
+          "action": "Rotate left / right",
+          "keys": "Left / Right arrows or A / D"
+        },
+        {
+          "action": "Speed up",
+          "keys": "Down arrow or S"
+        },
+        {
+          "action": "Pause",
+          "keys": "P or Space"
+        },
+        {
+          "action": "Restart",
+          "keys": "Enter"
+        },
+        {
+          "action": "Rotate (touch)",
+          "keys": "Tap left or right half of the screen"
+        }
+      ]
+    },
+    {
+      "repo": "BKcore/HexGL",
+      "kind": "html5",
+      "adapter": "html5-static",
+      "build": {
+        "ref": "master",
+        "path": "",
+        "entry": "index.html"
+      },
+      "genres": [
+        "Racing"
+      ],
+      "tags": [
+        "Futuristic",
+        "WebGL",
+        "3D",
+        "Fast-Paced"
+      ],
+      "featured": 3,
+      "licenseNote": "README: code and resources licensed under the MIT License unless specified in the file.",
+      "controls": [
+        {
+          "action": "Accelerate / brake",
+          "keys": "Up / Down arrows"
+        },
+        {
+          "action": "Steer",
+          "keys": "Left / Right arrows"
+        },
+        {
+          "action": "Left / right air brake",
+          "keys": "A or Q / D or E"
+        }
+      ]
+    },
+    {
+      "repo": "doublespeakgames/adarkroom",
+      "kind": "html5",
+      "adapter": "html5-static",
+      "build": {
+        "ref": "main",
+        "path": "",
+        "entry": "index.html"
+      },
+      "genres": [
+        "Adventure",
+        "Strategy"
+      ],
+      "tags": [
+        "Text-Based",
+        "Atmospheric",
+        "Minimalist",
+        "Story Rich"
+      ],
+      "featured": 4,
+      "licenseNote": "Mozilla Public License 2.0."
+    },
+    {
+      "repo": "wwwtyro/Astray",
+      "kind": "html5",
+      "adapter": "html5-static",
+      "build": {
+        "ref": "master",
+        "path": "",
+        "entry": "index.html"
+      },
+      "genres": [
+        "Puzzle"
+      ],
+      "tags": [
+        "WebGL",
+        "3D",
+        "Maze",
+        "Physics"
+      ],
+      "featured": 5,
+      "licenseNote": "The Unlicense (public domain dedication)."
+    },
+    {
+      "repo": "iamkun/tower_game",
+      "kind": "html5",
+      "adapter": "html5-static",
+      "build": {
+        "ref": "master",
+        "path": "",
+        "entry": "index.html"
+      },
+      "genres": [
+        "Arcade"
+      ],
+      "tags": [
+        "Casual",
+        "Mobile Friendly",
+        "Touch",
+        "Singleplayer"
+      ],
+      "licenseNote": "MIT License. The page includes a Google Analytics tag that GameDeck's game host blocks.",
+      "controls": [
+        {
+          "action": "Drop block",
+          "keys": "Click or tap"
+        }
+      ]
+    },
+    {
+      "repo": "ellisonleao/clumsy-bird",
+      "kind": "html5",
+      "adapter": "html5-static",
+      "build": {
+        "ref": "master",
+        "path": "",
+        "entry": "index.html"
+      },
+      "genres": [
+        "Arcade"
+      ],
+      "tags": [
+        "Casual",
+        "Difficult",
+        "Pixel Graphics",
+        "Retro"
+      ],
+      "licenseNote": "GPL-3.0. Repository is archived by its owner; original art in repo.",
+      "controls": [
+        {
+          "action": "Flap",
+          "keys": "Space or click / tap"
+        },
+        {
+          "action": "Mute",
+          "keys": "M"
+        }
+      ]
+    },
+    {
+      "repo": "jakesgordon/javascript-racer",
+      "kind": "html5",
+      "adapter": "html5-static",
+      "build": {
+        "ref": "master",
+        "path": "",
+        "entry": "v4.final.html"
+      },
+      "genres": [
+        "Racing",
+        "Arcade"
+      ],
+      "tags": [
+        "Retro",
+        "Pseudo-3D",
+        "Singleplayer"
+      ],
+      "licenseNote": "MIT License (LICENSE).",
+      "controls": [
+        {
+          "action": "Accelerate / brake",
+          "keys": "Up / Down arrows or W / S"
+        },
+        {
+          "action": "Steer",
+          "keys": "Left / Right arrows or A / D"
+        }
+      ]
+    },
+    {
+      "repo": "jakesgordon/javascript-snakes",
+      "kind": "html5",
+      "adapter": "html5-static",
+      "build": {
+        "ref": "master",
+        "path": "",
+        "entry": "index.html"
+      },
+      "genres": [
+        "Arcade"
+      ],
+      "tags": [
+        "Retro",
+        "Classic",
+        "Singleplayer"
+      ],
+      "licenseNote": "MIT License (LICENSE)."
+    },
+    {
+      "repo": "jakesgordon/javascript-breakout",
+      "kind": "html5",
+      "adapter": "html5-static",
+      "build": {
+        "ref": "master",
+        "path": "",
+        "entry": "index.html"
+      },
+      "genres": [
+        "Arcade"
+      ],
+      "tags": [
+        "Retro",
+        "Classic",
+        "Singleplayer"
+      ],
+      "licenseNote": "GitHub reports NOASSERTION; LICENSE contains the MIT permission notice. Confirmed MIT by review. The sound effects come from The Freesound Project under CC BY-ND 2.0: they are served unmodified, and the author list is at http://www.freesound.org/usersAttribution.php?id=222 (linked from the game's LICENSE).",
+      "controls": [
+        {
+          "action": "Move paddle",
+          "keys": "Left / Right arrows or A / D, or mouse"
+        },
+        {
+          "action": "Launch ball / start",
+          "keys": "Space or Enter"
+        }
+      ]
+    },
+    {
+      "repo": "pinobatch/croom-nes",
+      "kind": "retro",
+      "adapter": "nes-jsnes",
+      "platform": "nes",
+      "build": {
+        "romSource": "release",
+        "asset": "croom.nes",
+        "tag": "v0.02a"
+      },
+      "genres": [
+        "Puzzle",
+        "Card"
+      ],
+      "tags": [
+        "Homebrew",
+        "NES",
+        "2-Player",
+        "Retro"
+      ],
+      "featured": 6,
+      "licenseNote": "GPL-3.0-or-later with an explicit exception allowing exact iNES copies to be distributed without source."
+    },
+    {
+      "repo": "pinobatch/thwaite-nes",
+      "kind": "retro",
+      "adapter": "nes-jsnes",
+      "platform": "nes",
+      "build": {
+        "romSource": "release",
+        "asset": "thwaite.nes",
+        "tag": "v0.04"
+      },
+      "genres": [
+        "Action",
+        "Arcade"
+      ],
+      "tags": [
+        "Homebrew",
+        "NES",
+        "Retro",
+        "2-Player"
+      ],
+      "licenseNote": "GPL-3.0-or-later."
+    },
+    {
+      "repo": "pinobatch/rfk-nes",
+      "kind": "retro",
+      "adapter": "nes-jsnes",
+      "platform": "nes",
+      "build": {
+        "romSource": "release",
+        "asset": "robotfindskitten.nes",
+        "tag": "v0.10"
+      },
+      "genres": [
+        "Adventure"
+      ],
+      "tags": [
+        "Homebrew",
+        "NES",
+        "Retro",
+        "2-Player",
+        "Zen"
+      ],
+      "licenseNote": "zlib License."
+    },
+    {
+      "repo": "mike42/8bit-table-tennis",
+      "kind": "retro",
+      "adapter": "nes-jsnes",
+      "platform": "nes",
+      "build": {
+        "romSource": "release",
+        "asset": "table_tennis_v1.0.nes",
+        "tag": "v1.0"
+      },
+      "genres": [
+        "Sports",
+        "Arcade"
+      ],
+      "tags": [
+        "Homebrew",
+        "NES",
+        "Retro",
+        "2-Player"
+      ],
+      "licenseNote": "MIT License."
+    },
+    {
+      "repo": "heaven-hm/roborun-nes",
+      "kind": "retro",
+      "adapter": "none",
+      "platform": "nes",
+      "build": null,
+      "genres": [
+        "Platformer",
+        "Action"
+      ],
+      "tags": [
+        "Homebrew",
+        "NES",
+        "Retro",
+        "Singleplayer"
+      ],
+      "licenseNote": "GPL-3.0. The repository contains the built ROM under build/.",
+      "unsupportedReason": "RoboRun only runs on PAL/Dendy consoles, as its README says. GameDeck's NES emulator (JSNES) emulates NTSC consoles, where the game stops at a region warning, so it isn't playable here. The ROM is in the repository under build/ for PAL emulators."
+    },
+    {
+      "repo": "Obalfour/Flooder",
+      "kind": "retro",
+      "adapter": "gb-wasmboy",
+      "platform": "gbc",
+      "build": {
+        "romSource": "repo",
+        "ref": "main",
+        "path": "rom/flooder.gb"
+      },
+      "genres": [
+        "Puzzle"
+      ],
+      "tags": [
+        "Homebrew",
+        "Game Boy Color",
+        "Retro",
+        "Singleplayer"
+      ],
+      "licenseNote": "MIT License. ROM header marks it Game Boy Color only; the WasmBoy adapter runs it in GBC mode."
+    },
+    {
+      "repo": "SimonLarsen/tobutobugirl",
+      "kind": "retro",
+      "adapter": "none",
+      "platform": "gb",
+      "build": null,
+      "genres": [
+        "Platformer",
+        "Arcade"
+      ],
+      "tags": [
+        "Homebrew",
+        "Game Boy",
+        "Retro"
+      ],
+      "licenseNote": "Code MIT, assets CC BY 4.0. No ROM is published on GitHub (no releases, ROM not committed), so browser play is unavailable."
+    },
+    {
+      "repo": "AntonioND/ucity",
+      "kind": "retro",
+      "adapter": "gb-wasmboy",
+      "title": "µCity",
+      "platform": "gbc",
+      "build": {
+        "romSource": "release",
+        "tag": "v1.3",
+        "asset": "ucity.gbc"
+      },
+      "genres": [
+        "Simulation",
+        "Strategy"
+      ],
+      "tags": [
+        "Homebrew",
+        "Game Boy Color",
+        "Retro",
+        "City Builder",
+        "Singleplayer"
+      ],
+      "licenseNote": "GPL-3.0-or-later (gpl-3.0.txt and the README). Game Boy Color only."
+    },
+    {
+      "repo": "AntonioND/geometrix",
+      "kind": "retro",
+      "adapter": "gb-wasmboy",
+      "title": "Geometrix",
+      "platform": "gbc",
+      "build": {
+        "romSource": "repo",
+        "ref": "master",
+        "path": "geometrix.gbc"
+      },
+      "genres": [
+        "Puzzle"
+      ],
+      "tags": [
+        "Homebrew",
+        "Game Boy Color",
+        "Retro",
+        "Singleplayer"
+      ],
+      "licenseNote": "GPL-3.0 (gpl-3.0.txt and the README). The ROM is committed in the repository."
+    },
+    {
+      "repo": "DevEd2/Rebound",
+      "kind": "retro",
+      "adapter": "gb-wasmboy",
+      "title": "Rebound",
+      "platform": "gbc",
+      "build": {
+        "romSource": "release",
+        "tag": "GBCompo21-v1.4.3",
+        "asset": "Rebound.gbc"
+      },
+      "genres": [
+        "Action",
+        "Platformer"
+      ],
+      "tags": [
+        "Homebrew",
+        "Game Boy Color",
+        "Retro",
+        "Singleplayer"
+      ],
+      "licenseNote": "MIT License (LICENSE). Game Boy Competition 2021 demo."
+    },
+    {
+      "repo": "MasterIV/PostBot",
+      "kind": "retro",
+      "adapter": "gb-wasmboy",
+      "platform": "gb",
+      "build": {
+        "romSource": "repo",
+        "ref": "master",
+        "path": "PostBot.gb"
+      },
+      "genres": [
+        "Puzzle"
+      ],
+      "tags": [
+        "Homebrew",
+        "Game Boy",
+        "Retro",
+        "Singleplayer"
+      ],
+      "licenseNote": "MIT License (LICENSE). The ROM is committed in the repository."
+    },
+    {
+      "repo": "QuinnPainter/CrossConnect",
+      "kind": "retro",
+      "adapter": "gb-wasmboy",
+      "platform": "gbc",
+      "build": {
+        "romSource": "release",
+        "tag": "1.0",
+        "asset": "CrossConnect.gbc"
+      },
+      "genres": [
+        "Puzzle"
+      ],
+      "tags": [
+        "Homebrew",
+        "Game Boy Color",
+        "Retro",
+        "Logic",
+        "Singleplayer"
+      ],
+      "licenseNote": "MIT License (LICENSE)."
+    },
+    {
+      "repo": "QuinnPainter/Renegade-Rush",
+      "kind": "retro",
+      "adapter": "gb-wasmboy",
+      "platform": "gb",
+      "build": {
+        "romSource": "release",
+        "tag": "v1.0",
+        "asset": "RenegadeRush.gb"
+      },
+      "genres": [
+        "Action",
+        "Racing"
+      ],
+      "tags": [
+        "Homebrew",
+        "Game Boy",
+        "Retro",
+        "Singleplayer"
+      ],
+      "licenseNote": "MIT License (LICENSE). Game Boy Competition 2021 version."
+    },
+    {
+      "repo": "ajgalan/el-dueloroso",
+      "kind": "retro",
+      "adapter": "gb-wasmboy",
+      "platform": "gb",
+      "build": {
+        "romSource": "release",
+        "tag": "v1.2",
+        "asset": "ElDueloroso.gb"
+      },
+      "genres": [
+        "Arcade",
+        "Action"
+      ],
+      "tags": [
+        "Homebrew",
+        "Game Boy",
+        "Retro",
+        "Western",
+        "Singleplayer"
+      ],
+      "licenseNote": "GPL-3.0 (LICENSE and the README)."
+    },
+    {
+      "repo": "drludos/GBcorp",
+      "kind": "retro",
+      "adapter": "gb-wasmboy",
+      "platform": "gb",
+      "build": {
+        "romSource": "release",
+        "tag": "1.0",
+        "asset": "gbcorp.gb"
+      },
+      "genres": [
+        "Simulation",
+        "Strategy"
+      ],
+      "tags": [
+        "Homebrew",
+        "Game Boy",
+        "Retro",
+        "Singleplayer"
+      ],
+      "licenseNote": "MIT License (LICENSE). This is the free Game Boy Competition 2021 release; the author sells an extended version separately."
+    },
+    {
+      "repo": "etdv-thevoid/rex-runner-gb",
+      "kind": "retro",
+      "adapter": "gb-wasmboy",
+      "platform": "gb",
+      "build": {
+        "romSource": "release",
+        "tag": "v1.3.1",
+        "asset": "rex-runner.gb"
+      },
+      "genres": [
+        "Arcade"
+      ],
+      "tags": [
+        "Homebrew",
+        "Game Boy",
+        "Retro",
+        "Endless Runner",
+        "Singleplayer"
+      ],
+      "licenseNote": "MIT License (LICENSE)."
+    },
+    {
+      "repo": "mdsteele/big2small",
+      "kind": "retro",
+      "adapter": "gb-wasmboy",
+      "platform": "gb",
+      "build": {
+        "romSource": "release",
+        "tag": "v1.0.0",
+        "asset": "big2small.gb"
+      },
+      "genres": [
+        "Puzzle"
+      ],
+      "tags": [
+        "Homebrew",
+        "Game Boy",
+        "Retro",
+        "Singleplayer"
+      ],
+      "licenseNote": "GPL-3.0-or-later (LICENSE and the README)."
+    },
+    {
+      "repo": "gcoulby/JP",
+      "kind": "retro",
+      "adapter": "gb-wasmboy",
+      "platform": "gb",
+      "build": {
+        "romSource": "repo",
+        "ref": "master",
+        "path": "build/JP.gb"
+      },
+      "genres": [
+        "Arcade"
+      ],
+      "tags": [
+        "Homebrew",
+        "Game Boy",
+        "Retro",
+        "Casual",
+        "Singleplayer"
+      ],
+      "licenseNote": "MIT License (LICENSE). The ROM is committed in the repository under build/."
+    },
+    {
+      "repo": "jcnmsg/Escape-Obliterizer-GBC",
+      "kind": "retro",
+      "adapter": "gb-wasmboy",
+      "platform": "gbc",
+      "build": {
+        "romSource": "release",
+        "tag": "1.0.0",
+        "asset": "escape-obliterizer.gb"
+      },
+      "genres": [
+        "Arcade",
+        "Action"
+      ],
+      "tags": [
+        "Homebrew",
+        "Game Boy Color",
+        "Retro",
+        "Singleplayer"
+      ],
+      "licenseNote": "GPL-3.0 (LICENSE). A remake of Nine Studios' Escape Obliterizer."
+    },
+    {
+      "repo": "NovaSquirrel/DABG",
+      "kind": "retro",
+      "adapter": "nes-jsnes",
+      "title": "Double Action Blaster Guys",
+      "platform": "nes",
+      "build": {
+        "romSource": "release",
+        "tag": "v2",
+        "asset": "dabg.nes"
+      },
+      "genres": [
+        "Platformer",
+        "Arcade"
+      ],
+      "tags": [
+        "Homebrew",
+        "NES",
+        "Retro",
+        "2-Player"
+      ],
+      "licenseNote": "zlib License (LICENSE.txt)."
+    },
+    {
+      "repo": "pubby/lunarlimit",
+      "kind": "retro",
+      "adapter": "nes-jsnes",
+      "title": "Lunar Limit",
+      "platform": "nes",
+      "build": {
+        "romSource": "repo",
+        "ref": "master",
+        "path": "lunarlimit.nes"
+      },
+      "genres": [
+        "Shooter",
+        "Arcade"
+      ],
+      "tags": [
+        "Homebrew",
+        "NES",
+        "Retro",
+        "Singleplayer"
+      ],
+      "licenseNote": "MIT License (LICENSE.txt); a few files by Damian Yerrick under an all-permissive license; music and sounds by MovieMovies1 under CC BY 4.0. The ROM is committed in the repository."
+    },
+    {
+      "repo": "magwo/elevatorsaga",
+      "kind": "html5",
+      "adapter": "html5-static",
+      "build": {
+        "ref": "master",
+        "path": "",
+        "entry": "index.html"
+      },
+      "genres": [
+        "Puzzle",
+        "Strategy"
+      ],
+      "tags": [
+        "Programming",
+        "Educational",
+        "Singleplayer"
+      ],
+      "licenseNote": "MIT License (LICENSE.txt).",
+      "controls": [
+        {
+          "action": "Program the elevators",
+          "keys": "Write JavaScript in the code editor"
+        },
+        {
+          "action": "Run your code",
+          "keys": "Apply / Start buttons"
+        }
+      ]
+    },
+    {
+      "repo": "wayou/t-rex-runner",
+      "kind": "html5",
+      "adapter": "html5-static",
+      "title": "T-Rex Runner",
+      "build": {
+        "ref": "gh-pages",
+        "path": "",
+        "entry": "index.html"
+      },
+      "genres": [
+        "Arcade"
+      ],
+      "tags": [
+        "Endless Runner",
+        "Casual",
+        "Pixel Graphics",
+        "Singleplayer"
+      ],
+      "licenseNote": "BSD-3-Clause (LICENSE): the game is extracted from Chromium's source.",
+      "controls": [
+        {
+          "action": "Jump",
+          "keys": "Space or Up arrow (tap on touch screens)"
+        },
+        {
+          "action": "Duck",
+          "keys": "Down arrow"
+        }
+      ]
+    },
+    {
+      "repo": "jackrugile/radius-raid-js13k",
+      "kind": "html5",
+      "adapter": "html5-static",
+      "build": {
+        "ref": "master",
+        "path": "",
+        "entry": "index.html"
+      },
+      "genres": [
+        "Shooter",
+        "Arcade"
+      ],
+      "tags": [
+        "Space",
+        "Retro",
+        "Singleplayer"
+      ],
+      "licenseNote": "MIT License (LICENSE.md).",
+      "controls": [
+        {
+          "action": "Move",
+          "keys": "WASD or arrow keys"
+        },
+        {
+          "action": "Aim and fire",
+          "keys": "Mouse"
+        }
+      ]
+    },
+    {
+      "repo": "jackrugile/spacepi-js13k",
+      "kind": "html5",
+      "adapter": "html5-static",
+      "title": "SpacePi",
+      "build": {
+        "ref": "master",
+        "path": "",
+        "entry": "index.html"
+      },
+      "genres": [
+        "Arcade"
+      ],
+      "tags": [
+        "Space",
+        "Mouse Only",
+        "Singleplayer"
+      ],
+      "licenseNote": "MIT License (LICENSE.md).",
+      "controls": [
+        {
+          "action": "Defend the bases",
+          "keys": "Mouse"
+        }
+      ]
+    },
+    {
+      "repo": "jackrugile/elematter-js13k",
+      "kind": "html5",
+      "adapter": "html5-static",
+      "build": {
+        "ref": "master",
+        "path": "build",
+        "entry": "index.html"
+      },
+      "genres": [
+        "Strategy"
+      ],
+      "tags": [
+        "Tower Defense",
+        "Singleplayer"
+      ],
+      "licenseNote": "MIT License (LICENSE.md). The playable build is in build/.",
+      "controls": [
+        {
+          "action": "Build and upgrade towers",
+          "keys": "Mouse"
+        }
+      ]
+    },
+    {
+      "repo": "KilledByAPixel/SpaceHuggers",
+      "kind": "html5",
+      "adapter": "html5-static",
+      "title": "Space Huggers",
+      "build": {
+        "ref": "main",
+        "path": "",
+        "entry": "index.html"
+      },
+      "genres": [
+        "Platformer",
+        "Action",
+        "Shooter"
+      ],
+      "tags": [
+        "Roguelike",
+        "Co-op",
+        "Pixel Graphics"
+      ],
+      "licenseNote": "GPL-3.0 (LICENSE and the README).",
+      "controls": [
+        {
+          "action": "Move, jump and climb",
+          "keys": "WASD or D-pad"
+        },
+        {
+          "action": "Shoot",
+          "keys": "Z or left click"
+        },
+        {
+          "action": "Roll",
+          "keys": "X or middle click"
+        },
+        {
+          "action": "Grenade",
+          "keys": "C or right click"
+        },
+        {
+          "action": "Co-op",
+          "keys": "Up to 4 gamepads"
+        }
+      ]
+    },
+    {
+      "repo": "Quinten/black-hole-square",
+      "kind": "html5",
+      "adapter": "html5-static",
+      "build": {
+        "ref": "gh-pages",
+        "path": "",
+        "entry": "index.html"
+      },
+      "genres": [
+        "Puzzle"
+      ],
+      "tags": [
+        "Minimalist",
+        "Touch",
+        "Singleplayer"
+      ],
+      "licenseNote": "MIT License (LICENSE).",
+      "controls": [
+        {
+          "action": "Remove squares",
+          "keys": "Click or tap them"
+        }
+      ]
+    },
+    {
+      "repo": "SalvatorePreviti/js13k-2020",
+      "kind": "html5",
+      "adapter": "html5-static",
+      "title": "Island Not Found",
+      "build": {
+        "ref": "gh-pages",
+        "path": "",
+        "entry": "index.html"
+      },
+      "genres": [
+        "Adventure"
+      ],
+      "tags": [
+        "3D",
+        "WebGL",
+        "Exploration",
+        "Singleplayer"
+      ],
+      "licenseNote": "MIT License (LICENSE). Needs a keyboard and mouse; not designed for phones or tablets."
+    },
+    {
+      "repo": "maxwellito/breaklock",
+      "kind": "html5",
+      "adapter": "html5-static",
+      "title": "BreakLock",
+      "build": {
+        "ref": "gh-pages",
+        "path": "",
+        "entry": "index.html",
+        "basePath": "/breaklock/"
+      },
+      "genres": [
+        "Puzzle"
+      ],
+      "tags": [
+        "Logic",
+        "Minimalist",
+        "Touch",
+        "Singleplayer"
+      ],
+      "licenseNote": "MIT License (LICENSE on the main branch); the playable site is published on gh-pages.",
+      "controls": [
+        {
+          "action": "Draw a pattern",
+          "keys": "Drag across the dots with the mouse or a finger"
+        }
+      ]
+    }
+  ]
+}
