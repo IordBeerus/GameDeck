@@ -43,6 +43,8 @@ const argValue = (name: string) => {
 };
 const OUT = path.resolve(argValue("--out") ?? path.join(ROOT, "dist", "GameDeck.html"));
 const ONLY = argValue("--only")?.split(",").map((s) => s.trim());
+/** Hosted edition: let games use https (external scripts, images and requests), e.g. gn-math pages on jsDelivr. */
+const ALLOW_EXTERNAL = args.includes("--allow-external");
 
 /* ───────────── game-specific packing rules ───────────── */
 type Rule = {
@@ -374,7 +376,9 @@ async function main() {
 
     // Screenshots: GameDeck captures first, then README images that can be downloaded.
     const mine = assets.filter((a) => a.gameId === g.id && a.kind === "screenshot");
-    const ordered = [...mine.filter((a) => a.origin === "capture"), ...mine.filter((a) => a.origin !== "capture")];
+    let ordered = [...mine.filter((a) => a.origin === "capture"), ...mine.filter((a) => a.origin !== "capture")];
+    // No screenshots: show the cover art on cards and the game page.
+    if (!ordered.length) ordered = assets.filter((a) => a.gameId === g.id && a.kind === "cover");
     const pixel = g.platform !== "web";
     const loaded: { a: (typeof ordered)[number]; buf: Buffer; plain: boolean }[] = [];
     for (const a of ordered) {
@@ -486,6 +490,7 @@ async function main() {
     define: {
       "process.env.NODE_ENV": '"production"',
       __BOOT_JS__: JSON.stringify(boot.code),
+      __ALLOW_EXTERNAL__: JSON.stringify(ALLOW_EXTERNAL),
       __BUILD_INFO__: JSON.stringify({ builtAt: new Date().toISOString(), games: catalog.length }),
     },
     alias: { "@sf": path.join(SF, "src") },
@@ -503,15 +508,18 @@ async function main() {
   // Assemble
   const safeJson = (v: unknown) => JSON.stringify(v).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
   const data = { catalog, images, emulatorNotices, trademark: "Steam and Valve are trademarks of Valve Corporation. GameDeck is not affiliated with Valve." };
+  const ext = ALLOW_EXTERNAL ? " https:" : "";
   const csp = [
     "default-src 'none'",
-    "script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: data:",
-    "style-src 'unsafe-inline' blob: data:",
-    "img-src blob: data:",
-    "media-src blob: data:",
-    "font-src blob: data:",
-    // GitHub is only contacted when the person adds a game from a link. Games themselves stay offline: the player frame adds its own connect-src.
-    "connect-src blob: data: https://api.github.com https://raw.githubusercontent.com",
+    `script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: data:${ext}`,
+    `style-src 'unsafe-inline' blob: data:${ext}`,
+    `img-src blob: data:${ext}`,
+    `media-src blob: data:${ext}`,
+    `font-src blob: data:${ext}`,
+    // GitHub is only contacted when the person adds a game from a link. Game iframes get their own connect-src.
+    `connect-src blob: data: https://api.github.com https://raw.githubusercontent.com${ext}`,
+    // Hosted pages may set <base href="https://cdn.jsdelivr.net/..."> (gn-math games).
+    ...(ALLOW_EXTERNAL ? ["base-uri 'self' https:"] : []),
     "worker-src blob: data:",
     "child-src blob: data: about:",
     "frame-src blob: data: about:",

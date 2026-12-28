@@ -1,7 +1,7 @@
 import { ArrowLeft, Camera, Download, Gamepad2, Hand, Keyboard, Maximize, Minimize, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BY_SLUG, PLATFORM_LABEL, type Game } from "../data";
-import { bootDocument, forgetPackage, unpackForGame, type Unpacked } from "../packages";
+import { ALLOW_EXTERNAL, bootDocument, forgetPackage, unpackForGame, type Unpacked } from "../packages";
 import { actions, readSave, useStore, writeSave } from "../store";
 import { bytes, clock, cn, Dialog, downloadFile, Link, navigate, Notice, useToast } from "../ui";
 import { addUserScreenshot } from "../usergames";
@@ -122,6 +122,7 @@ function Player({ game }: { game: Game }) {
                 storage: readSave(game.slug),
                 volume: volumeRef.current.volume,
                 muted: volumeRef.current.muted,
+                allowExternal: ALLOW_EXTERNAL,
               },
               handOver ? [q.buffer] : [],
             );

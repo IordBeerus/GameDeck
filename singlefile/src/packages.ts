@@ -12,7 +12,10 @@ export type Unpacked = {
 };
 
 declare const __BOOT_JS__: string;
+declare const __ALLOW_EXTERNAL__: boolean;
 export const BOOT_JS = __BOOT_JS__;
+/** True when the file was built with --allow-external (hosted edition, games may use the web). */
+export const ALLOW_EXTERNAL = typeof __ALLOW_EXTERNAL__ !== "undefined" && __ALLOW_EXTERNAL__;
 
 const cache = new Map<string, Promise<Unpacked>>();
 
@@ -117,6 +120,8 @@ export async function unpackForGame(id: string, retro: boolean, onProgress?: (do
 }
 
 export function bootDocument() {
-  // The frame inherits this page's policy, which lets GameDeck itself reach GitHub when adding a game. Games may not.
-  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="connect-src blob: data:"><meta name="viewport" content="width=device-width,initial-scale=1"><script>${BOOT_JS.replace(/<\/script/gi, "<\\/script")}</script></head><body style="margin:0;background:#000"></body></html>`;
+  // The frame inherits this page's policy: an offline build blocks every outside connection, while a
+  // hosted build (--allow-external) permits https so games with external scripts can load. Games never
+  // reach GitHub for adding games.
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="connect-src blob: data: https:"><meta name="viewport" content="width=device-width,initial-scale=1"><script>${BOOT_JS.replace(/<\/script/gi, "<\\/script")}</script></head><body style="margin:0;background:#000"></body></html>`;
 }

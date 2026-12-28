@@ -26,7 +26,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:all": "npm run test && npm run test:e2e",
-    "single-file": "tsx scripts/build-single-file.ts"
+    "single-file": "tsx scripts/build-single-file.ts",
+    "single-file:hosted": "tsx scripts/build-single-file.ts --allow-external"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.15",

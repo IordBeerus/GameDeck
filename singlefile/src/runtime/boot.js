@@ -21,6 +21,8 @@
   var aliasPrefixes = [];
   var reported = Object.create(null);
   var state = { volume: 1, muted: false, hiddenMute: false };
+  // Hosted edition only (--allow-external): games may keep their own https <base> and load files from the web.
+  var allowExternal = false;
 
   function post(msg) {
     msg.source = "gamedeck-game";
@@ -115,7 +117,7 @@
     html = html.replace(/<([a-zA-Z][\w:-]*)(\s[^<>]*?)?(\/?)>/g, function (tag, name, attrs, close) {
       if (!attrs) return tag;
       var lname = name.toLowerCase();
-      if (lname === "base") return ""; // the runtime sets its own base
+      if (lname === "base") return allowExternal ? tag : ""; // the runtime sets its own base, unless hosted with external scripts allowed
       // Icons, web app manifests and preconnect hints mean nothing inside the player.
       if (lname === "link" && /\srel\s*=\s*["']?[^"'>]*(icon|apple-touch|manifest|preconnect|dns-prefetch|prefetch)/i.test(attrs)) return "";
       attrs = attrs.replace(/\sstyle\s*=\s*(["'])([\s\S]*?)\1/gi, function (m, q, css) {
@@ -790,11 +792,15 @@
     installLoaders();
     installAudio();
     var dir = d.entry.indexOf("/") >= 0 ? d.entry.slice(0, d.entry.lastIndexOf("/") + 1) : "";
+    allowExternal = !!d.allowExternal;
     var html = rewriteHtml(text(entry), d.entry);
-    var base = '<base href="' + ROOT + dir + '">';
-    if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, function (m) { return m + base; });
-    else if (/<html[^>]*>/i.test(html)) html = html.replace(/<html[^>]*>/i, function (m) { return m + "<head>" + base + "</head>"; });
-    else html = base + html;
+    // A hosted page that keeps its own https <base> (e.g. gn-math pages on jsDelivr) uses that base.
+    if (!(/<base\b/i.test(html))) {
+      var base = '<base href="' + ROOT + dir + '">';
+      if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, function (m) { return m + base; });
+      else if (/<html[^>]*>/i.test(html)) html = html.replace(/<html[^>]*>/i, function (m) { return m + "<head>" + base + "</head>"; });
+      else html = base + html;
+    }
     if (!/^\s*<!doctype/i.test(html)) html = "<!doctype html>" + html;
     var realWrite = document.write;
     var realWriteln = document.writeln;

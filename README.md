@@ -112,6 +112,7 @@ GameDeck runs as three processes. `npm run dev` starts all three.
 | `npm test` | Unit and integration tests (Vitest) |
 | `npm run test:e2e` | Browser tests (Playwright, desktop and mobile) |
 | `npm run single-file [-- --out path] [-- --only slug,slug]` | Build the offline edition, `dist/GameDeck.html` |
+| `npm run single-file:hosted [-- --out path]` | Build the online edition for GitHub Pages: same file, but games may load scripts and images over https (gn-math games need this) |
 
 ## Tests
 
@@ -209,7 +210,7 @@ docs/                    Architecture and deployment guides
   - Added games can be up to 700 MB. They are stored in the browser's IndexedDB (database `gamedeck-offline`), never in the file, in 64 MB chunks (browsers refuse single values that large). The player hands an added game's data to its frame instead of copying it. Private windows usually allow much less storage. They play like the built-in games, can be edited, given a cover from an in-game screenshot, downloaded as a `.zip` (with a `gamedeck-game.json` that restores their details when added again elsewhere) and removed. If the browser blocks IndexedDB, they're kept in memory for the session and the page says so.
 - **Unity in the player:** besides serving files from memory, the runtime gives games what Unity's loader expects on an opaque origin: `new URL(x, document.URL)` resolves against the game's base instead of `about:srcdoc`, Cache Storage reports itself as missing (so Unity skips its download cache), files carry `Content-Length`, and the IndexedDB stand-in supports indexes, cursors and key ranges (Emscripten's IDBFS, which Unity uses for PlayerPrefs and save files).
 - **What it keeps:** library, play time, wishlist, reviews (private notes), profile, settings and game saves, all in that browser's `localStorage`. A game's saves include its localStorage, cookies and IndexedDB databases (up to about 4 MB; Unity's download cache isn't kept). Settings can export, import and delete them. Added games are separate (IndexedDB) and aren't part of the export.
-- **Network:** the page may connect only to `api.github.com` and `raw.githubusercontent.com`, and only does when someone adds a game from a link. Games can't: the player frame sets its own `connect-src blob: data:`.
+- **Network:** the page may connect only to `api.github.com` and `raw.githubusercontent.com`, and only does when someone adds a game from a link. Games can't: the player frame sets its own `connect-src blob: data:`. The GitHub Pages site (<https://iordbeerus.github.io/GameDeck/>) is the root `index.html` built with `npm run single-file:hosted -- --out index.html`. That build lets games load https scripts and files, so the gn-math games run from jsDelivr.
 - **What it leaves out:** accounts, friends, messages, shared community features, notifications, automatic GitHub discovery and the admin console, which all need the server. The file's About page says so.
 - **Tests:** `tests/e2e/single-file.spec.ts`, `single-file-add.spec.ts` and `single-file.mobile.spec.ts` open the built file from disk; GitHub is mocked. They skip themselves when it hasn't been built.
 
