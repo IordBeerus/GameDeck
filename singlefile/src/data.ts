@@ -43,6 +43,8 @@ export type Game = {
   unplayableReason: string | null;
   package: { id: string; rawBytes: number; packedBytes: number; fileCount: number; notes: string[] } | null;
   adapter: string;
+  /** Web ports from the webportlist catalog that run on their own site (shown in the player frame). */
+  externalUrl?: string;
   /** Present for games the person added themselves (stored in this browser, not in the file). */
   userAdded?: {
     id: string;

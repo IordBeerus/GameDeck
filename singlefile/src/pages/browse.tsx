@@ -8,7 +8,7 @@ import { cn, EmptyState, Link, navigate, Page } from "../ui";
 
 type Sort = "relevance" | "title" | "updated" | "created" | "stars" | "played";
 const FEATURES: { key: string; label: string; test: (g: Game) => boolean }[] = [
-  { key: "playable", label: "Playable in this file", test: (g) => g.playable },
+  { key: "playable", label: "Playable in this file", test: (g) => g.playable && !g.externalUrl },
   { key: "added", label: "Added by you", test: (g) => !!g.userAdded },
   { key: "touch", label: "Touch screens", test: (g) => !!g.compat?.touch },
   { key: "gamepad", label: "Gamepad", test: (g) => !!g.compat?.gamepad },

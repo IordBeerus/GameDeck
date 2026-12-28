@@ -41,7 +41,54 @@ export function PlayPage({ slug }: { slug: string }) {
       </div>
     );
   }
+  if (game.externalUrl) return <WebGame game={game} />;
   return <Player game={game} />;
+}
+
+/** Web port that runs on its own site: shown in a sandboxed frame, with a link to open it in a new tab. */
+function WebGame({ game }: { game: Game }) {
+  const [run, setRun] = useState(0);
+  useEffect(() => {
+    document.title = `${game.title} · GameDeck`;
+    return () => {
+      document.title = "GameDeck";
+    };
+  }, [game.title]);
+  let host = "";
+  try {
+    host = new URL(game.externalUrl!).host;
+  } catch {}
+  return (
+    <div className="fixed inset-0 flex flex-col bg-black">
+      <div className="z-10 flex h-[44px] shrink-0 items-center gap-1 border-b border-white/5 bg-[#0e141b] px-2 text-[13px] text-gd-text" role="toolbar" aria-label="Player controls">
+        <button onClick={() => navigate(`/game/${game.slug}`)} className="flex items-center gap-1.5 rounded-[2px] px-2 py-1.5 hover:bg-white/10 hover:text-white" title="Exit to the game page">
+          <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Exit</span>
+        </button>
+        <span className="mx-1 truncate font-bold text-white">{game.title}</span>
+        <span className="hidden text-gd-dim md:inline">Runs on {host}</span>
+        <div className="ml-auto flex items-center gap-0.5">
+          <a href={game.externalUrl} target="_blank" rel="noopener noreferrer" className="rounded-[2px] px-2 py-1.5 text-gd-link hover:bg-white/10">
+            Open in new tab
+          </a>
+          <button onClick={() => setRun((r) => r + 1)} className="rounded-[2px] p-2 hover:bg-white/10 hover:text-white" aria-label="Restart game" title="Reload the game">
+            <RotateCcw className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+      <div className="relative min-h-0 flex-1">
+        <iframe
+          key={run}
+          src={game.externalUrl}
+          title={game.title}
+          className="h-full w-full border-0 bg-black"
+          allow="autoplay; fullscreen; gamepad; pointer-lock; clipboard-write"
+          allowFullScreen
+          sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups allow-presentation allow-downloads"
+          referrerPolicy="no-referrer"
+        />
+      </div>
+    </div>
+  );
 }
 
 function Player({ game }: { game: Game }) {

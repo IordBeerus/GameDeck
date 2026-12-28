@@ -157,6 +157,10 @@ npm run games:install
 
 Each game is one HTML page. The installer downloads only that page and serves it as `index.html`. The pages load their scripts and assets from jsDelivr, so set `GAME_HOST_ALLOW_EXTERNAL=true` for the game host or the games will not start. On Render this is the default (see [docs/RENDER.md](docs/RENDER.md#updating-an-existing-deployment)); an existing Render database gets the gn-math games on the next deploy.
 
+### Web ports from the webportlist catalog
+
+`seed/webport-games.json` lists web ports from [webportlist/catalog](https://github.com/webportlist/catalog) that have a live page of their own. The list was made by probing each catalog entry's link (and its GitHub Pages address for repository links) and keeping pages that answer with an HTML page and allow framing. Entries that exist only as repository downloads are not included. The single-file build shows these games in the store; Play loads the port's own page in the player frame and offers an "Open in new tab" link. They are not packed into the file. To refresh the list, probe the catalog again and update `seed/webport-games.json`.
+
 ### Adding games to the seed catalog
 
 `seed/approved-games.json` lists the hand-checked games. Each entry names the repository, the build (a branch and folder for HTML5, a release asset or repository path for a ROM), the genres, tags and controls, and a `licenseNote` for anything the license file doesn't cover, such as separately licensed music. `title` overrides the name GameDeck would derive from the repository; `basePath` serves a build made for a GitHub Pages project site (`/<repo>/`) at the root; `unsupportedReason` lists a game that can't run here, with the reason. Repository fields come from `seed/github-api-capture.json` and the clones in `.cache/seed-repos` (`npx tsx scripts/build-seed-snapshot.ts`), so seeding never needs the GitHub API. Then run `npm run db:seed`, `npm run games:install`, and `npx tsx scripts/recapture.ts <slug>` to take a game's screenshots again.

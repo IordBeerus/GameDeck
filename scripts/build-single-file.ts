@@ -462,6 +462,55 @@ async function main() {
     console.log(pkgInfo ? `${pkgInfo.fileCount} files, ${(pkgInfo.packedBytes / 1e6).toFixed(2)} MB packed, ${shots.length} screenshots` : `not playable (${unplayableReason})`);
   }
 
+  // webportlist catalog: web ports that run on their own live pages (externalUrl). They are not packed.
+  const webportFile = path.join(ROOT, "seed", "webport-games.json");
+  if (existsSync(webportFile)) {
+    const list = JSON.parse(await fs.readFile(webportFile, "utf8")) as { title: string; author: string | null; authorLink: string | null; page: string; source: string | null }[];
+    const taken = new Set(catalog.map((c) => c.slug));
+    let added = 0;
+    const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    for (const w of list) {
+      if (!/^https:\/\//.test(w.page) || taken.has(slugify(w.title))) continue;
+      const base = slugify(w.title);
+      let slug = base;
+      for (let i = 2; taken.has(slug); i++) slug = `${base}-${i}`;
+      taken.add(slug);
+      let host = w.page;
+      try { host = new URL(w.page).host; } catch {}
+      catalog.push({
+        slug,
+        title: w.title,
+        kind: "html5",
+        platform: "web",
+        shortDescription: `A web port from the webportlist catalog. It runs on ${host}.`,
+        descriptionHtml: `<p>${esc(w.title)} is a web port listed in the <a href="https://github.com/webportlist/catalog" target="_blank" rel="noopener noreferrer">webportlist catalog</a>. It runs on its own site, ${esc(host)}.</p>`,
+        developer: w.author ?? "webportlist community",
+        developerUrl: w.authorLink,
+        tags: [{ name: "Web port", slug: "web-port" }, { name: "HTML5", slug: "html5" }],
+        genres: [],
+        controls: null,
+        compat: null,
+        releaseDate: null,
+        lastUpdatedAt: null,
+        featuredRank: null,
+        license: { spdx: null, name: null, note: `Web port listed in the webportlist catalog; it runs on the porter's own site (${host}).`, text: null },
+        attribution: `Port by ${w.author ?? "an unknown porter"} (webportlist catalog)`,
+        repo: { fullName: "webportlist/catalog", url: w.source ?? "https://github.com/webportlist/catalog", homepage: w.page, stars: null, forks: null, archived: false, createdAt: null, pushedAt: null, syncedAt: null, language: "HTML" },
+        version: null,
+        contributors: [],
+        releases: [],
+        screenshots: [],
+        playable: true,
+        unplayableReason: null,
+        package: null,
+        adapter: "web-link",
+        externalUrl: w.page,
+      } satisfies Record<string, unknown>);
+      added++;
+    }
+    console.log(`• webportlist catalog … ${added} web ports added`);
+  }
+
   // Emulators (shared by every retro game)
   const emulatorNotices: { name: string; version: string; license: string; url: string; text: string }[] = [];
   // Always included: games the person adds from ROMs need them too.
@@ -522,7 +571,7 @@ async function main() {
     ...(ALLOW_EXTERNAL ? ["base-uri 'self' https:"] : []),
     "worker-src blob: data:",
     "child-src blob: data: about:",
-    "frame-src blob: data: about:",
+    `frame-src blob: data: about:${ext}`,
     "form-action 'none'",
   ].join("; ");
   const template = await fs.readFile(path.join(SF, "template.html"), "utf8");
