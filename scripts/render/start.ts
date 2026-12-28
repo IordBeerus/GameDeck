@@ -25,6 +25,9 @@ Object.assign(process.env, {
   GAME_HOST_URL_TEMPLATE: `${gamesUrl}/{slug}`,
   GAME_HOST_PORT: String(GAME_PORT),
   SCREENSHOT_CAPTURE: "false", // no headless browser fits in the free plan
+  // gn-math pages load their scripts and assets from jsDelivr. Default it on here too, so an
+  // existing Render service gets it on redeploy even before the dashboard variable is added.
+  GAME_HOST_ALLOW_EXTERNAL: process.env.GAME_HOST_ALLOW_EXTERNAL ?? "true",
 });
 
 const tsx = ["--import", "tsx"];

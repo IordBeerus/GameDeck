@@ -29,4 +29,23 @@ Limits are Render's and can change: <https://render.com/docs/free>.
 - Offline installs are unavailable.
 - No headless browser: store screenshots aren't captured and builds aren't launch-tested.
 
-To update after pushing changes, press **Manual Deploy** on the service in Render.
+To update after pushing changes, press **Manual Deploy** on `gamedeck` in Render.
+
+## Updating an existing deployment
+
+Render does not change an existing service when `render.yaml` changes in git. The app now
+handles both things on the next deploy:
+
+- **External scripts for games:** `scripts/render/start.ts` sets `GAME_HOST_ALLOW_EXTERNAL=true`
+  unless the service already sets it. You can still add `GAME_HOST_ALLOW_EXTERNAL=true` under
+  **Environment** on `gamedeck` in the Render dashboard. It is needed because the gn-math
+  games load their scripts and assets from jsDelivr.
+- **gn-math games in an existing database:** the database is seeded only when it is empty.
+  On every start, `scripts/render/prepare.ts` checks for gn-math games and imports
+  `seed/gn-math-games.json` (622 games) when they are missing. The worker then downloads the
+  build of each game. The first start after the update does this once; later starts skip it.
+  You can also run `npm run games:import-gnmirror` against the database yourself.
+
+Steps: push the change (or press **Manual Deploy** on `gamedeck`), wait for the deploy,
+open the site, and look for Bowmasters or OvO in the store. If a gn-math game shows a script
+or loading error, check that `GAME_HOST_ALLOW_EXTERNAL` is `true` on `gamedeck`.

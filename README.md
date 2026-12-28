@@ -154,7 +154,7 @@ npm run games:import-gnmirror   # or: npm run games:import-gnmirror -- --limit 2
 npm run games:install
 ```
 
-Each game is one HTML page. The installer downloads only that page and serves it as `index.html`. The pages load their scripts and assets from jsDelivr, so set `GAME_HOST_ALLOW_EXTERNAL=true` for the game host or the games will not start.
+Each game is one HTML page. The installer downloads only that page and serves it as `index.html`. The pages load their scripts and assets from jsDelivr, so set `GAME_HOST_ALLOW_EXTERNAL=true` for the game host or the games will not start. On Render this is the default (see [docs/RENDER.md](docs/RENDER.md#updating-an-existing-deployment)); an existing Render database gets the gn-math games on the next deploy.
 
 ### Adding games to the seed catalog
 
