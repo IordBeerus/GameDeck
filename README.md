@@ -164,7 +164,7 @@ Each game is one HTML page. The installer downloads only that page and serves it
 - entries with a live page of their own (GitHub Pages, Cloudflare Pages and similar) use that page;
 - entries that only have a GitHub repository or folder use [raw.githack.com](https://raw.githack.com), which serves the files straight from GitHub, at `index.html` of the repository or folder.
 
-The single-file build shows these games in the store; Play loads the page in the player frame and offers an "Open in new tab" link. They are not packed into the file. To refresh the list, probe the catalog again and update `seed/webport-games.json`.
+The single-file build shows these games in the store; Play loads the page in the player frame and offers an "Open in new tab" link. They are not packed into the file. Each entry's `cover` points to a small WebP image in `seed/webport-covers/`. Covers come from the page's own share image or icon when it has one, otherwise from a screenshot of the game page; the last few were drawn for GameDeck. To refresh the list, probe the catalog again and update `seed/webport-games.json`.
 
 ### Adding games to the seed catalog
 

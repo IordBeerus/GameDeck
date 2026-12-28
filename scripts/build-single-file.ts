@@ -465,7 +465,7 @@ async function main() {
   // webportlist catalog: web ports that run on their own live pages (externalUrl). They are not packed.
   const webportFile = path.join(ROOT, "seed", "webport-games.json");
   if (existsSync(webportFile)) {
-    const list = JSON.parse(await fs.readFile(webportFile, "utf8")) as { title: string; author: string | null; authorLink: string | null; page: string; source: string | null }[];
+    const list = JSON.parse(await fs.readFile(webportFile, "utf8")) as { title: string; author: string | null; authorLink: string | null; page: string; source: string | null; cover?: string | null }[];
     const taken = new Set(catalog.map((c) => c.slug));
     let added = 0;
     const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -477,6 +477,15 @@ async function main() {
       taken.add(slug);
       let host = w.page;
       try { host = new URL(w.page).host; } catch {}
+      const shots: { id: string; caption: string; width: number | null; height: number | null }[] = [];
+      const coverFile = w.cover ? path.join(ROOT, w.cover) : null;
+      if (coverFile && existsSync(coverFile)) {
+        try {
+          const id = `${slug}-0`;
+          images[id] = await toWebpDataUrl(await fs.readFile(coverFile), 640, false);
+          shots.push({ id, caption: `Cover art for ${w.title}`, width: null, height: null });
+        } catch {}
+      }
       catalog.push({
         slug,
         title: w.title,
@@ -499,7 +508,7 @@ async function main() {
         version: null,
         contributors: [],
         releases: [],
-        screenshots: [],
+        screenshots: shots,
         playable: true,
         unplayableReason: null,
         package: null,
