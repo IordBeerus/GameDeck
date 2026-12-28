@@ -42,7 +42,7 @@ export default async function PlayPage({ params }: { params: Promise<{ slug: str
     <GamePlayer
       game={{ id: game.id, slug: game.slug, title: game.title, kind: game.kind, platform: game.platform, controls: game.controls?.items ?? [], touch: game.browserCompat?.touch ?? false }}
       src={`${gameOrigin(game.slug)}/${entryPath(game.launchConfig)}`}
-      origin={gameOrigin(game.slug)}
+      origin={new URL(gameOrigin(game.slug)).origin}
       sandbox={adapter.sandbox}
       allow={adapter.allow}
       touchOverlay={adapter.touchControls === "overlay"}

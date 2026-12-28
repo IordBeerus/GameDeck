@@ -1,7 +1,7 @@
 import { desc, eq, inArray } from "drizzle-orm";
 import { handle } from "@/server/api";
 import { db, schema } from "@/server/db";
-import { gameOrigin } from "@/server/env";
+import { gameOrigin, sharedGameOrigin } from "@/server/env";
 import { getLibrary } from "@/server/modules/library";
 import { getAdapter } from "@/server/modules/launch/adapters";
 import { getViewer } from "@/server/session";
@@ -20,7 +20,10 @@ export const GET = handle(async (req: Request) => {
   const ids = items.map((i) => i.id);
   const versions = ids.length ? await db.select().from(schema.gameVersion).where(inArray(schema.gameVersion.gameId, ids)).orderBy(desc(schema.gameVersion.createdAt)) : [];
   const games = ids.length ? await db.select({ id: schema.game.id, currentVersionId: schema.game.currentVersionId }).from(schema.game).where(inArray(schema.game.id, ids)) : [];
+  // Offline installs register a service worker at the root of a game's own origin.
+  const shared = sharedGameOrigin();
   return {
+    offlineUnavailable: shared ? "Offline installs aren't available on this server, because its games share one web address." : null,
     items: items.map((i) => {
       const current = games.find((g) => g.id === i.id)?.currentVersionId ?? null;
       const vs = versions.filter((x) => x.gameId === i.id);
@@ -28,7 +31,7 @@ export const GET = handle(async (req: Request) => {
       return {
         ...i,
         origin: gameOrigin(i.slug),
-        offlineSupported: i.playable && getAdapter(i.adapter).offline,
+        offlineSupported: !shared && i.playable && getAdapter(i.adapter).offline,
         currentVersion: cur ? { id: cur.id, version: cur.version, sizeBytes: cur.sizeBytes, fileCount: cur.fileCount, installedAt: cur.installedAt?.toISOString() ?? null } : null,
         history: vs.slice(0, 8).map((x) => ({ id: x.id, version: x.version, name: x.name, status: x.buildStatus, publishedAt: x.publishedAt?.toISOString() ?? null, installedAt: x.installedAt?.toISOString() ?? null, sizeBytes: x.sizeBytes, url: x.url })),
       };

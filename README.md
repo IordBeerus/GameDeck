@@ -4,6 +4,8 @@ GameDeck is a game platform for open-source **HTML5, Unity WebGL and retro games
 
 ![Store front](docs/screenshots/store.jpg)
 
+To run the online edition on Render, see [docs/RENDER.md](docs/RENDER.md).
+
 ## What it plays
 
 | Kind | How it runs | Examples in the seed catalog |

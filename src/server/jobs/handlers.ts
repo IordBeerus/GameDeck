@@ -63,7 +63,8 @@ export const handlers: Record<JobType, Handler> = {
     const result = await checkLaunch(String(payload.gameId), log);
     for (const c of result.checks) await log(`${c.ok ? "✓" : "✗"} ${c.name}: ${c.detail}`);
     for (const w of result.warnings) await log(`! ${w}`);
-    if (result.status === "ok" && payload.capture !== false) {
+    // Servers without a browser set SCREENSHOT_CAPTURE=false so these jobs don't pile up as failures.
+    if (result.status === "ok" && payload.capture !== false && process.env.SCREENSHOT_CAPTURE !== "false") {
       const hasCaptures = await db.query.gameAsset.findFirst({ where: and(eq(schema.gameAsset.gameId, String(payload.gameId)), eq(schema.gameAsset.origin, "capture")) });
       if (!hasCaptures) await enqueueJob("capture_screenshots", { gameId: payload.gameId });
     }

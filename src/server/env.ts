@@ -36,7 +36,10 @@ export const env = {
   isProd: process.env.NODE_ENV === "production",
 };
 
-/** Origin (scheme://host:port) that serves a given game's build. Each game gets its own origin. */
+/** True when the template is path based (https://games.example.com/{slug}): all games then share one origin. */
+export const sharedGameOrigin = () => !env.gameHostTemplate.split("/")[2]?.includes("{slug}");
+
+/** Base URL of a game's build. With a {slug} hostname each game gets its own origin. */
 export function gameOrigin(slug: string) {
   return env.gameHostTemplate.replace("{slug}", slug).replace(/\/$/, "");
 }

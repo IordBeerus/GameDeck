@@ -12,6 +12,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { GameArt } from "@/components/ui/game-art";
 import { PageContainer } from "@/components/ui/misc";
 import { ReviewBadge } from "@/components/ui/review-badge";
+import { sharedGameOrigin } from "@/server/env";
 import { formatDate, formatNumber, formatPlaytime, PLATFORM_LABEL, timeAgo } from "@/lib/format";
 import { getGameBySlug, relatedGames } from "@/server/modules/catalog/queries";
 import { listDiscussions, listScreenshots } from "@/server/modules/community";
@@ -206,8 +207,8 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
                 </ul>
                 <ul className="space-y-1 text-[#acb2b8]">
                   <li><span className="text-gd-dim">Download size:</span> {currentVersion?.sizeBytes ? `${(currentVersion.sizeBytes / 1e6).toFixed(1)} MB` : "Unknown"}</li>
-                  <li><span className="text-gd-dim">Offline play:</span> {adapter.offline && card.playable ? "Supported — install from Downloads" : "Not available"}</li>
-                  <li><span className="text-gd-dim">Runs in:</span> {adapter.emulator ? `${adapter.emulator.name} emulator` : game.adapter === "unity-webgl" ? "Unity WebGL player, on its own sandboxed origin" : "Sandboxed page on its own origin"}</li>
+                  <li><span className="text-gd-dim">Offline play:</span> {adapter.offline && card.playable && !sharedGameOrigin() ? "Supported — install from Downloads" : "Not available"}</li>
+                  <li><span className="text-gd-dim">Runs in:</span> {adapter.emulator ? `${adapter.emulator.name} emulator` : game.adapter === "unity-webgl" ? "Sandboxed Unity WebGL player" : "Sandboxed page, separate from your account"}</li>
                   <li><span className="text-gd-dim">Install:</span> None — plays in your browser</li>
                 </ul>
               </div>

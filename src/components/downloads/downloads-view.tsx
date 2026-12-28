@@ -106,7 +106,7 @@ export function DownloadsView({ signedIn, appUrl }: { signedIn: boolean; appUrl:
       setGuestSlugs((JSON.parse(localStorage.getItem("gd_recently_viewed") ?? "[]") as string[]).join(","));
     } catch {}
   }, [signedIn]);
-  const { data, mutate, isLoading } = useSWR<{ items: Item[] }>(signedIn ? "/api/downloads" : guestSlugs ? `/api/downloads?slugs=${guestSlugs}` : null);
+  const { data, mutate, isLoading } = useSWR<{ items: Item[]; offlineUnavailable: string | null }>(signedIn ? "/api/downloads" : guestSlugs ? `/api/downloads?slugs=${guestSlugs}` : null);
   const call = useInstaller(appUrl);
   const [status, setStatus] = useState<Record<string, Status | "error" | "checking">>({});
   const [progress, setProgress] = useState<Record<string, Progress | null>>({});
@@ -260,7 +260,7 @@ export function DownloadsView({ signedIn, appUrl }: { signedIn: boolean; appUrl:
       <section aria-labelledby="offline-title">
         <h2 id="offline-title" className="mb-2 text-[13px] font-bold uppercase tracking-wider text-[#dcdedf]">Offline play</h2>
         {!offlineItems.length ? (
-          <EmptyState title="No games can be installed yet">{signedIn ? "Add playable games to your library to install them for offline play." : "Open some games first."}</EmptyState>
+          <EmptyState title="No games can be installed yet">{data.offlineUnavailable ?? (signedIn ? "Add playable games to your library to install them for offline play." : "Open some games first.")}</EmptyState>
         ) : (
           <ul className="space-y-2">
             {offlineItems.map((i) => {

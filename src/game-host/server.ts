@@ -183,7 +183,8 @@ function baseHeaders(contentType: string, extra: Record<string, string> = {}) {
   return {
     "Content-Type": contentType,
     "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "no-referrer",
+    // Path templates need the referrer (within the game host only) to place root-relative requests.
+    "Referrer-Policy": hostMode ? "no-referrer" : "same-origin",
     "Cross-Origin-Resource-Policy": "cross-origin",
     "Access-Control-Allow-Origin": "*",
     ...extra,
@@ -200,7 +201,10 @@ function notFoundPage(message: string) {
 }
 
 function injectBridge(html: string, r: Resolved) {
-  const tag = `<script src="/__gamedeck/bridge.js" data-app-origin="${env.appUrl}" data-game="${r.slug}" data-version="${r.versionId}"></script>`;
+  // Path templates serve every game from one host, so root-relative GameDeck files need the game's prefix.
+  const base = hostMode ? "" : `${pathPrefix}${r.slug}`;
+  if (base) html = html.replace(/(["'])\/__gamedeck\//g, `$1${base}/__gamedeck/`);
+  const tag = `<script src="${base}/__gamedeck/bridge.js" data-app-origin="${env.appUrl}" data-game="${r.slug}" data-version="${r.versionId}"></script>`;
   if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, (m) => `${m}\n${tag}`);
   if (/<html[^>]*>/i.test(html)) return html.replace(/<html[^>]*>/i, (m) => `${m}\n<head>${tag}</head>`);
   return `${tag}\n${html}`;
@@ -294,6 +298,13 @@ export function createGameHost() {
       if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, "Method not allowed");
       const { slug, rest } = slugFromRequest(req, url);
       if (url.pathname === "/__gamedeck/health") return send(res, 200, "ok");
+      // With a path template, a game asking for "/ball.png" leaves out its own prefix. Send it there.
+      const from = !hostMode && req.headers.referer ? URL.parse(req.headers.referer) : null;
+      const owner = from && slugFromRequest(req, from).slug;
+      if (owner && slug !== owner && !url.pathname.startsWith(`${pathPrefix}${owner}/`) && !(slug && (await resolveGame(slug)))) {
+        res.writeHead(307, { Location: `${pathPrefix}${owner}${url.pathname}${url.search}`, "Cache-Control": "no-store" });
+        return res.end();
+      }
       if (!slug) return send(res, 404, notFoundPage("No game specified."), "text/html; charset=utf-8");
       const r = await resolveGame(slug);
       if (rest.startsWith("/__gamedeck/")) return await handleInternal(req, res, rest, r);

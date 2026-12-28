@@ -96,7 +96,7 @@
   }
 
   /* ── loading progress ─────────────────────────────── */
-  fetch("/__gamedeck/manifest.json", { cache: "no-store" })
+  fetch(script ? new URL("manifest.json", script.src).href : "/__gamedeck/manifest.json", { cache: "no-store" })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (m) {
       if (m) {
