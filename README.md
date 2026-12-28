@@ -159,7 +159,12 @@ Each game is one HTML page. The installer downloads only that page and serves it
 
 ### Web ports from the webportlist catalog
 
-`seed/webport-games.json` lists web ports from [webportlist/catalog](https://github.com/webportlist/catalog) that have a live page of their own. The list was made by probing each catalog entry's link (and its GitHub Pages address for repository links) and keeping pages that answer with an HTML page and allow framing. Entries that exist only as repository downloads are not included. The single-file build shows these games in the store; Play loads the port's own page in the player frame and offers an "Open in new tab" link. They are not packed into the file. To refresh the list, probe the catalog again and update `seed/webport-games.json`.
+`seed/webport-games.json` lists web ports from [webportlist/catalog](https://github.com/webportlist/catalog) that the site can host as links. The list was made by probing each catalog entry's link and keeping pages that answer with an HTML page and allow framing:
+
+- entries with a live page of their own (GitHub Pages, Cloudflare Pages and similar) use that page;
+- entries that only have a GitHub repository or folder use [raw.githack.com](https://raw.githack.com), which serves the files straight from GitHub, at `index.html` of the repository or folder.
+
+The single-file build shows these games in the store; Play loads the page in the player frame and offers an "Open in new tab" link. They are not packed into the file. To refresh the list, probe the catalog again and update `seed/webport-games.json`.
 
 ### Adding games to the seed catalog
 
