@@ -145,6 +145,18 @@ CHROME_EXECUTABLE_PATH=/path/to/chrome npm run test:e2e     # or: npx playwright
 
 Players' submissions (`/submit`) go through the same steps: a `process_submission` job fetches the repository, then classification decides whether it waits for review (`in_review`), is already published (`approved`) or can't be added (`not_eligible`, when there's no playable build). Reviewing the game in `/admin/review` updates the submission and notifies the player.
 
+### Adding gn-math games
+
+`seed/gn-math-games.json` lists the games from [gn-math/html](https://github.com/gn-math/html) and their cover art from [gn-math/covers](https://github.com/gn-math/covers). Import them after seeding:
+
+```shell
+npm run db:seed
+npm run games:import-gnmirror   # or: npm run games:import-gnmirror -- --limit 20
+npm run games:install
+```
+
+Each game is one HTML page. The installer downloads only that page and serves it as `index.html`. The pages load their scripts and assets from jsDelivr, so set `GAME_HOST_ALLOW_EXTERNAL=true` for the game host or the games will not start.
+
 ### Adding games to the seed catalog
 
 `seed/approved-games.json` lists the hand-checked games. Each entry names the repository, the build (a branch and folder for HTML5, a release asset or repository path for a ROM), the genres, tags and controls, and a `licenseNote` for anything the license file doesn't cover, such as separately licensed music. `title` overrides the name GameDeck would derive from the repository; `basePath` serves a build made for a GitHub Pages project site (`/<repo>/`) at the root; `unsupportedReason` lists a game that can't run here, with the reason. Repository fields come from `seed/github-api-capture.json` and the clones in `.cache/seed-repos` (`npx tsx scripts/build-seed-snapshot.ts`), so seeding never needs the GitHub API. Then run `npm run db:seed`, `npm run games:install`, and `npx tsx scripts/recapture.ts <slug>` to take a game's screenshots again.

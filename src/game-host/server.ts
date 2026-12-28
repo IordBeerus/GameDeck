@@ -17,12 +17,13 @@ import fs from "node:fs/promises";
 import http from "node:http";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { and, eq, ne } from "drizzle-orm";
 import { db, schema } from "../server/db";
 import { env } from "../server/env";
 
 const require = createRequire(import.meta.url);
-const PUBLIC_DIR = path.join(path.dirname(new URL(import.meta.url).pathname), "public");
+const PUBLIC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "public");
 
 // Resolve package roots via their main entry (both packages restrict subpath exports).
 function packageRoot(name: string) {
@@ -174,7 +175,8 @@ function csp() {
     "worker-src 'self' blob:",
     "frame-src 'self' blob: data:",
     `frame-ancestors 'self' ${env.appUrl}`,
-    "base-uri 'self'",
+    // Hosted pages may set a <base href> to their asset CDN (e.g. gn-math pages on jsDelivr).
+    `base-uri 'self'${ext ? " https:" : ""}`,
     "form-action 'self'",
   ].join("; ");
 }

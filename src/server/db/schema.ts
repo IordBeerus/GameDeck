@@ -183,7 +183,7 @@ export const repository = pgTable(
 );
 
 export type LaunchConfig =
-  | { type: "html5"; ref: string; path: string; entry: string; /** URL prefix the build expects to be served under, e.g. "/breaklock/" for a GitHub Pages project site. */ basePath?: string; /** Set for Unity WebGL exports; their Build/*.gz and *.br files are unpacked when installed. */ engine?: "unity" }
+  | { type: "html5"; ref: string; path: string; entry: string; /** URL prefix the build expects to be served under, e.g. "/breaklock/" for a GitHub Pages project site. */ basePath?: string; /** Set for Unity WebGL exports; their Build/*.gz and *.br files are unpacked when installed. */ engine?: "unity"; /** A single hosted HTML file to install as index.html, for builds that are one page in a shared repository (gn-math). */ sourceUrl?: string }
   | { type: "rom"; system: "nes" | "gb" | "gbc"; source: "repo"; ref: string; path: string }
   | { type: "rom"; system: "nes" | "gb" | "gbc"; source: "release"; tag: string; asset: string; url?: string };
 

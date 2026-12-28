@@ -143,16 +143,23 @@ export async function installBuild(gameId: string, versionId: string, log: Log =
 
     if (launch.type === "html5") {
       const ref = version.commitSha ?? launch.ref;
-      const url = `${env.githubCodeloadUrl}/${owner}/${repo}/tar.gz/${encodeURIComponent(ref)}`;
-      await log(`Downloading ${owner}/${repo}@${ref.slice(0, 12)} from ${new URL(url).host}`, 10);
-      const archive = path.join(tmp, "src.tar.gz");
-      const bytes = await download(url, archive, MAX_ARCHIVE_BYTES, log);
-      await log(`Archive downloaded (${(bytes / 1e6).toFixed(1)} MB); extracting ${launch.path || "repository root"}`, 50);
-      await extractSubdir(archive, staging, launch.path);
-      const entry = path.join(staging, launch.entry);
-      if (!(await fs.stat(entry).catch(() => null))) throw new Error(`Entry file ${launch.path ? `${launch.path}/` : ""}${launch.entry} was not found in the build`);
-      const lfs = await findLfsPointers(staging);
-      if (lfs.length) throw new Error(`${lfs.length} file(s) are stored with Git LFS (${lfs.slice(0, 2).join(", ")}), which GitHub's source downloads don't include`);
+      let entry = path.join(staging, launch.entry);
+      if (launch.sourceUrl) {
+        // One hosted page (gn-math): download just that file and serve it as index.html.
+        await log(`Downloading single-file build from ${new URL(launch.sourceUrl).host}`, 10);
+        await download(launch.sourceUrl, entry, MAX_ARCHIVE_BYTES, log);
+        await log("Page downloaded", 60);
+      } else {
+        const url = `${env.githubCodeloadUrl}/${owner}/${repo}/tar.gz/${encodeURIComponent(ref)}`;
+        await log(`Downloading ${owner}/${repo}@${ref.slice(0, 12)} from ${new URL(url).host}`, 10);
+        const archive = path.join(tmp, "src.tar.gz");
+        const bytes = await download(url, archive, MAX_ARCHIVE_BYTES, log);
+        await log(`Archive downloaded (${(bytes / 1e6).toFixed(1)} MB); extracting ${launch.path || "repository root"}`, 50);
+        await extractSubdir(archive, staging, launch.path);
+        if (!(await fs.stat(entry).catch(() => null))) throw new Error(`Entry file ${launch.path ? `${launch.path}/` : ""}${launch.entry} was not found in the build`);
+        const lfs = await findLfsPointers(staging);
+        if (lfs.length) throw new Error(`${lfs.length} file(s) are stored with Git LFS (${lfs.slice(0, 2).join(", ")}), which GitHub's source downloads don't include`);
+      }
       if (launch.engine === "unity" || g.adapter === "unity-webgl") {
         const n = await unpackUnityBuild(staging);
         await log(n ? `Unpacked ${n} compressed Unity build file(s)` : "Unity build needs no unpacking", 60);

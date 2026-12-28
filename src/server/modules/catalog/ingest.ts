@@ -25,7 +25,7 @@ export type Curation = {
   adapter: string;
   platform?: "nes" | "gb" | "gbc";
   build:
-    | { ref: string; path: string; entry: string; basePath?: string }
+    | { ref: string; path: string; entry: string; basePath?: string; sourceUrl?: string }
     | { romSource: "release"; asset: string; tag: string }
     | { romSource: "repo"; ref: string; path: string }
     | null;
@@ -38,11 +38,23 @@ export type Curation = {
   title?: string;
   /** Shown on the store page when an administrator decided the game can't be played in the browser. */
   unsupportedReason?: string;
+  /** Cover art URL recorded as a store asset (kind "cover"). */
+  coverUrl?: string;
+  /** Developer or publisher name shown on the store page when the repository owner is not the right credit. */
+  developer?: string;
 };
 
 export function curationToLaunch(c: Curation, snapshot: RepoSnapshot): LaunchConfig | null {
   if (!c.build) return null;
-  if ("entry" in c.build) return { type: "html5", ref: c.build.ref, path: c.build.path, entry: c.build.entry, ...(c.build.basePath ? { basePath: c.build.basePath } : {}) };
+  if ("entry" in c.build)
+    return {
+      type: "html5",
+      ref: c.build.ref,
+      path: c.build.path,
+      entry: c.build.entry,
+      ...(c.build.basePath ? { basePath: c.build.basePath } : {}),
+      ...(c.build.sourceUrl ? { sourceUrl: c.build.sourceUrl } : {}),
+    };
   const system = c.platform ?? "nes";
   if (c.build.romSource === "release") {
     const b = c.build;
@@ -250,8 +262,8 @@ export async function ingestSnapshot(
     title,
     shortDescription,
     description: readme?.html ?? `<p>${shortDescription}</p>`,
-    developer: snapshot.owner,
-    developerUrl: `https://github.com/${snapshot.owner}`,
+    developer: curation?.developer ?? snapshot.owner,
+    developerUrl: curation?.developer ? (snapshot.homepage ?? `https://github.com/${snapshot.owner}`) : `https://github.com/${snapshot.owner}`,
     controls,
     browserCompat: browserCompatFor(classification.adapter, { text: `${snapshot.description ?? ""} ${snapshot.readme?.text.slice(0, 4000) ?? ""}`, topics: snapshot.topics }),
   };
@@ -337,6 +349,20 @@ export async function ingestSnapshot(
         };
       });
       await db.insert(schema.gameAsset).values(rows);
+    }
+    if (curation?.coverUrl) {
+      const existingCover = await db.query.gameAsset.findFirst({ where: and(eq(schema.gameAsset.gameId, gameRow.id), eq(schema.gameAsset.kind, "cover")) });
+      if (!existingCover) {
+        await db.insert(schema.gameAsset).values({
+          gameId: gameRow.id,
+          kind: "cover",
+          url: curation.coverUrl,
+          attribution: `Cover art from the ${curation.coverUrl.includes("/gn-math/covers/") ? "gn-math/covers" : snapshot.fullName} repository`,
+          license: license.spdx ?? "unknown",
+          position: 0,
+          origin: "admin",
+        });
+      }
     }
     if (readme?.videoUrls.length) {
       await db.insert(schema.gameAsset).values(
