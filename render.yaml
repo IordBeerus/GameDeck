@@ -35,6 +35,9 @@ services:
         sync: false
       - key: GITHUB_TOKEN
         sync: false
+      # gn-math pages load their scripts and assets from jsDelivr.
+      - key: GAME_HOST_ALLOW_EXTERNAL
+        value: "true"
 
   - type: web
     name: gamedeck-games

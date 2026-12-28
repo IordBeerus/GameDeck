@@ -1,7 +1,8 @@
 /**
  * Seeds the catalog with the approved open-source games in seed/approved-games.json, using
- * the recorded metadata in seed/catalog-snapshot.json (no network needed). Install jobs are
- * queued for every playable game; run `npm run games:install` (or the worker) to download builds.
+ * the recorded metadata in seed/catalog-snapshot.json, plus the gn-math games in
+ * seed/gn-math-games.json (no network needed). Install jobs are queued for every playable
+ * game; run `npm run games:install` (or the worker) to download builds.
  * No users, reviews or activity are created: GameDeck only shows genuine user activity.
  */
 import "./load-env";
@@ -12,6 +13,7 @@ import { db, pool, schema } from "../src/server/db";
 import { ingestSnapshot, type Curation } from "../src/server/modules/catalog/ingest";
 import type { RepoSnapshot } from "../src/server/modules/github/snapshot";
 import { setSetting } from "../src/server/modules/catalog/discovery";
+import { importGnMirror } from "../src/server/modules/catalog/gnmirror";
 
 async function main() {
   const root = process.cwd();
@@ -28,6 +30,10 @@ async function main() {
     const r = await ingestSnapshot(snap, { curation: c });
     console.log(`✓ ${c.repo} → /game/${r.slug} [${r.classification.adapter}] ${r.newBuild ? "(install queued)" : ""}`);
   }
+
+  // The gn-math game list (seed/gn-math-games.json) is part of the main catalog.
+  const gn = await importGnMirror({ log: (line) => console.log(line) });
+  console.log(`✓ gn-math list: ${gn.total} games (${gn.queued} install jobs queued)`);
 
   await setSetting("schedule.enabled", process.env.SYNC_SCHEDULE_ENABLED !== "false");
 

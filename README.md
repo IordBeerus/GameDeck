@@ -147,10 +147,9 @@ Players' submissions (`/submit`) go through the same steps: a `process_submissio
 
 ### Adding gn-math games
 
-`seed/gn-math-games.json` lists the games from [gn-math/html](https://github.com/gn-math/html) and their cover art from [gn-math/covers](https://github.com/gn-math/covers). Import them after seeding:
+`seed/gn-math-games.json` lists the games from [gn-math/html](https://github.com/gn-math/html) and their cover art from [gn-math/covers](https://github.com/gn-math/covers). `npm run db:seed` imports them as part of the main catalog. To import the list on its own:
 
 ```shell
-npm run db:seed
 npm run games:import-gnmirror   # or: npm run games:import-gnmirror -- --limit 20
 npm run games:install
 ```
