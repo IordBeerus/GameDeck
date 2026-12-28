@@ -26,13 +26,22 @@ export function forgetPackage(id: string) {
   cache.delete(id);
 }
 
-/** Reads the header and file table of an unpacked package. */
+/**
+ * Reads the header and file table of an unpacked package. The buffer is used as is (no copy, which
+ * matters for large added games): file offsets are shifted past the header instead.
+ */
 export function parsePacked(raw: ArrayBuffer): Unpacked {
   const view = new DataView(raw);
   const headerLen = view.getUint32(0, true);
   const header = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 4, headerLen))) as Omit<Unpacked, "buffer">;
-  const body = raw.slice(4 + headerLen);
-  return { buffer: body, entry: header.entry, files: header.files, aliases: header.aliases ?? {}, aliasPrefixes: header.aliasPrefixes ?? [] };
+  const bodyStart = 4 + headerLen;
+  return {
+    buffer: raw,
+    entry: header.entry,
+    files: header.files.map(([p, m, o, l]) => [p, m, o + bodyStart, l] as FileRow),
+    aliases: header.aliases ?? {},
+    aliasPrefixes: header.aliasPrefixes ?? [],
+  };
 }
 
 export const canUnpack = typeof DecompressionStream !== "undefined";

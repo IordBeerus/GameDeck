@@ -15,7 +15,7 @@ import {
   type Rights,
 } from "../importers";
 import { actions } from "../store";
-import { addUserGame, MAX_GAME_BYTES, storageMode } from "../usergames";
+import { addUserGame, LARGE_GAME_BYTES, MAX_GAME_BYTES, storageMode } from "../usergames";
 import { bytes, cn, Link, navigate, Notice, Page, useToast } from "../ui";
 
 type Tab = "computer" | "github";
@@ -253,6 +253,7 @@ function Review({ draft, onDraft, onCancel }: { draft: Draft; onDraft: (d: Draft
   const [rights, setRights] = useState<Rights>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [unpacking, setUnpacking] = useState<string | null>(null);
+  const [storing, setStoring] = useState<{ done: number; total: number } | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const romInput = useRef<HTMLInputElement>(null);
@@ -275,7 +276,8 @@ function Review({ draft, onDraft, onCancel }: { draft: Draft; onDraft: (d: Draft
         setProgress({ done: 0, total: draft.totalBytes });
         d = await downloadGithub(draft, (done, total) => setProgress({ done, total }), ctrl.signal, (file) => setUnpacking(file));
       }
-      const saved = await addUserGame(buildNewGame(d, { title, shortDescription, developer, genre, entry: d.kind === "retro" ? d.entry : entry, rights }));
+      setProgress(null);
+      const saved = await addUserGame(buildNewGame(d, { title, shortDescription, developer, genre, entry: d.kind === "retro" ? d.entry : entry, rights }), (done, total) => setStoring({ done, total }));
       actions.addToLibrary(saved.slug);
       toast(`${saved.title} was added to your library`);
       navigate(`/game/${saved.slug}`);
@@ -283,6 +285,7 @@ function Review({ draft, onDraft, onCancel }: { draft: Draft; onDraft: (d: Draft
       if ((e as Error).name !== "AbortError") setError((e as Error).message);
       setSaving(false);
       setProgress(null);
+      setStoring(null);
     }
   };
 
@@ -398,11 +401,22 @@ function Review({ draft, onDraft, onCancel }: { draft: Draft; onDraft: (d: Draft
             <Link to={`/game/${already.slug}`} className="gd-link">{already.title}</Link>. You can still add another copy.
           </Notice>
         )}
+        {draft.totalBytes > LARGE_GAME_BYTES && (
+          <Notice>This game is {bytes(draft.totalBytes)}. Big games take a while to save and to start, and need a computer with plenty of free memory and disk space.</Notice>
+        )}
         {draft.warnings.map((w) => (
           <Notice key={w} tone="warn">{w}</Notice>
         ))}
         {error && <Notice tone="warn">{error}</Notice>}
 
+        {storing && storing.total > 64 * 1024 * 1024 && (
+          <div role="status" aria-live="polite">
+            <p className="mb-1 text-[13px] text-gd-text">Saving in this browser · {bytes(storing.done)} of {bytes(storing.total)}</p>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+              <div className="h-full bg-gd-link transition-[width]" style={{ width: `${Math.round((storing.done / storing.total) * 100)}%` }} />
+            </div>
+          </div>
+        )}
         {progress && (
           <div role="status" aria-live="polite">
             <p className="mb-1 text-[13px] text-gd-text">{unpacking ? `Unpacking ${unpacking.split("/").pop()}…` : `Downloading from GitHub · ${bytes(progress.done)} of ${bytes(progress.total)}`}</p>

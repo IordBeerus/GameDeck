@@ -13,14 +13,26 @@ import { slugify } from "@/server/modules/metadata/build";
 /** `mime` overrides the type picked from the file name (used for Unity files GameDeck unpacked). */
 export type UserFile = { path: string; bytes: Uint8Array; mime?: string };
 type GameRecord = { id: string; schema: 1; game: Game; images: Record<string, string> };
-type FilesRecord = { id: string; packed: ArrayBuffer };
+/**
+ * A game's packed files are stored in chunks of up to CHUNK_BYTES: browsers refuse a single very large
+ * Blob (Chrome fails at around 500 MB), but take many smaller ones. The files store holds one record
+ * `{id, chunks, size}` and chunk records `{id: "<id>#<n>", part}`. A part is a Blob (which the browser can
+ * keep on disk) or, where Blobs can't be stored, an ArrayBuffer. Games saved before chunking have
+ * `{id, packed}`.
+ */
+type FilesRecord = { id: string; chunks: number; size: number } | { id: string; packed: Blob | ArrayBuffer };
+type ChunkRecord = { id: string; part: Blob | ArrayBuffer };
+const CHUNK_BYTES = 64 * 1024 * 1024;
+const chunkKey = (id: string, n: number) => `${id}#${n}`;
 
 const DB_NAME = "gamedeck-offline";
-export const MAX_GAME_BYTES = 250_000_000;
+export const MAX_GAME_BYTES = 700_000_000;
+/** Above this, the add page warns that saving and starting take a while and need plenty of memory. */
+export const LARGE_GAME_BYTES = 300_000_000;
 export const MAX_GAME_FILES = 5000;
 export const MAX_SCREENSHOTS = 8;
 
-const memory = { games: new Map<string, GameRecord>(), files: new Map<string, ArrayBuffer>() };
+const memory = { games: new Map<string, GameRecord>(), files: new Map<string, FilesRecord | ChunkRecord>() };
 let mode: "indexeddb" | "memory" = "memory";
 export const storageMode = () => mode;
 
@@ -78,20 +90,63 @@ function quotaMessage(err: unknown) {
   return `This browser couldn't save the game (${(err as Error)?.message ?? "storage error"}).`;
 }
 
-async function putRecords(game: GameRecord, files: FilesRecord | null) {
+async function putRecords(game: GameRecord | null, files: (FilesRecord | ChunkRecord)[]) {
   const db = await openDb();
   if (!db) {
-    memory.games.set(game.id, game);
-    if (files) memory.files.set(files.id, files.packed);
+    if (game) memory.games.set(game.id, game);
+    for (const f of files) memory.files.set(f.id, f);
     return;
   }
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(["games", "files"], "readwrite");
-    tx.objectStore("games").put(game);
-    if (files) tx.objectStore("files").put(files);
+    try {
+      if (game) tx.objectStore("games").put(game);
+      for (const f of files) tx.objectStore("files").put(f);
+    } catch (err) {
+      reject(err); // e.g. DataCloneError when Blobs can't be stored
+      return;
+    }
     tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(new Error(quotaMessage(tx.error)));
-    tx.onabort = () => reject(new Error(quotaMessage(tx.error)));
+    tx.onerror = () => reject(tx.error ?? new Error("Storage error"));
+    tx.onabort = () => reject(tx.error ?? new Error("Storage error"));
+  });
+}
+
+/** Writes packed files chunk by chunk, each in its own transaction so the browser can let go of it. */
+async function putFiles(id: string, parts: Uint8Array[], size: number, onProgress?: (done: number, total: number) => void) {
+  let asBuffers = false;
+  let n = 0;
+  let done = 0;
+  for (const chunk of chunksOf(parts, size)) {
+    const bytes = chunk.buffer as ArrayBuffer;
+    try {
+      await putRecords(null, [{ id: chunkKey(id, n), part: asBuffers ? bytes : new Blob([bytes]) }]);
+    } catch (err) {
+      if (asBuffers || (err as DOMException)?.name !== "DataCloneError") throw err;
+      asBuffers = true; // this browser can't store Blobs in IndexedDB
+      await putRecords(null, [{ id: chunkKey(id, n), part: bytes }]);
+    }
+    n++;
+    done += chunk.length;
+    onProgress?.(done, size);
+  }
+  return { id, chunks: n, size } satisfies FilesRecord;
+}
+
+async function deleteFiles(db: IDBDatabase | null, ids: string[]) {
+  if (!db) {
+    for (const key of [...memory.files.keys()]) if (ids.some((id) => key === id || key.startsWith(`${id}#`))) memory.files.delete(key);
+    return;
+  }
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(["games", "files"], "readwrite");
+    for (const id of ids) {
+      tx.objectStore("games").delete(id);
+      tx.objectStore("files").delete(id);
+      tx.objectStore("files").delete(IDBKeyRange.bound(`${id}#`, `${id}#\uffff`));
+    }
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error ?? new Error("Storage error"));
   });
 }
 
@@ -111,11 +166,29 @@ async function getGameRecord(id: string): Promise<GameRecord | null> {
   return ((await request(db.transaction("games").objectStore("games").get(id))) as GameRecord | undefined) ?? null;
 }
 
+async function getFileRecord<T>(db: IDBDatabase | null, key: string): Promise<T | undefined> {
+  if (!db) return memory.files.get(key) as T | undefined;
+  return (await request(db.transaction("files").objectStore("files").get(key))) as T | undefined;
+}
+
+const MISSING = "This game's files aren't in this browser any more. Remove it and add it again.";
+
 async function getPacked(id: string): Promise<ArrayBuffer> {
   const db = await openDb();
-  const packed = db ? ((await request(db.transaction("files").objectStore("files").get(id))) as FilesRecord | undefined)?.packed : memory.files.get(id);
-  if (!packed) throw new Error("This game's files aren't in this browser any more. Remove it and add it again.");
-  return packed;
+  const rec = await getFileRecord<FilesRecord>(db, id);
+  if (!rec) throw new Error(MISSING);
+  if ("packed" in rec) return rec.packed instanceof Blob ? await rec.packed.arrayBuffer() : rec.packed;
+  const out = new Uint8Array(rec.size);
+  let offset = 0;
+  for (let n = 0; n < rec.chunks; n++) {
+    const chunk = await getFileRecord<ChunkRecord>(db, chunkKey(id, n));
+    if (!chunk) throw new Error(MISSING);
+    const bytes = new Uint8Array(chunk.part instanceof Blob ? await chunk.part.arrayBuffer() : chunk.part);
+    out.set(bytes, offset);
+    offset += bytes.length;
+  }
+  if (offset !== rec.size) throw new Error(MISSING);
+  return out.buffer;
 }
 
 setUserPackageLoader(getPacked);
@@ -132,7 +205,10 @@ export async function loadUserGames() {
   );
 }
 
-/** Packs files into the player's layout: uint32 header length, JSON header, then the bytes. */
+/**
+ * Lays files out as the player reads them: uint32 header length, JSON header, then the bytes. Returns the
+ * pieces rather than one buffer, so a large game isn't copied into another big buffer while it's saved.
+ */
 export function packFiles(entry: string, files: UserFile[]) {
   const rows: [string, string, number, number][] = [];
   let offset = 0;
@@ -141,15 +217,31 @@ export function packFiles(entry: string, files: UserFile[]) {
     offset += f.bytes.length;
   }
   const header = new TextEncoder().encode(JSON.stringify({ entry, files: rows, aliases: {}, aliasPrefixes: [] }));
-  const out = new Uint8Array(4 + header.length + offset);
-  new DataView(out.buffer).setUint32(0, header.length, true);
-  out.set(header, 4);
-  let o = 4 + header.length;
-  for (const f of files) {
-    out.set(f.bytes, o);
-    o += f.bytes.length;
+  const len = new Uint8Array(4);
+  new DataView(len.buffer).setUint32(0, header.length, true);
+  return { parts: [len, header, ...files.map((f) => f.bytes)], size: 4 + header.length + offset, rawBytes: offset, fileCount: files.length };
+}
+
+/** Cuts the pieces into chunks of CHUNK_BYTES (the last one shorter), each in a buffer of its own. */
+function* chunksOf(parts: Uint8Array[], size: number) {
+  let remaining = size;
+  let chunk = new Uint8Array(Math.min(CHUNK_BYTES, remaining));
+  let pos = 0;
+  for (const p of parts) {
+    let i = 0;
+    while (i < p.length) {
+      const n = Math.min(p.length - i, chunk.length - pos);
+      chunk.set(p.subarray(i, i + n), pos);
+      pos += n;
+      i += n;
+      if (pos === chunk.length) {
+        yield chunk;
+        remaining -= chunk.length;
+        chunk = new Uint8Array(Math.min(CHUNK_BYTES, remaining));
+        pos = 0;
+      }
+    }
   }
-  return { packed: out.buffer, rawBytes: offset, fileCount: files.length };
 }
 
 export function newUserId() {
@@ -171,9 +263,9 @@ export function uniqueSlug(title: string, ownId?: string) {
 export type NewGame = { game: Game; entry: string; files: UserFile[]; images: string[] };
 
 /** Saves a new game and adds it to the catalog. Returns the saved game. */
-export async function addUserGame({ game, entry, files, images }: NewGame): Promise<Game> {
+export async function addUserGame({ game, entry, files, images }: NewGame, onProgress?: (done: number, total: number) => void): Promise<Game> {
   const id = game.userAdded!.id;
-  const { packed, rawBytes, fileCount } = packFiles(entry, files);
+  const { parts, size, rawBytes, fileCount } = packFiles(entry, files);
   if (rawBytes > MAX_GAME_BYTES) throw new Error(`This game is ${Math.round(rawBytes / 1e6)} MB. Games added to GameDeck can be up to ${Math.round(MAX_GAME_BYTES / 1e6)} MB.`);
   const imageMap: Record<string, string> = {};
   const shots: Shot[] = [];
@@ -186,9 +278,17 @@ export async function addUserGame({ game, entry, files, images }: NewGame): Prom
     ...game,
     slug: uniqueSlug(game.title),
     screenshots: shots,
-    package: { id, rawBytes, packedBytes: packed.byteLength, fileCount, notes: game.package?.notes ?? [] },
+    package: { id, rawBytes, packedBytes: size, fileCount, notes: game.package?.notes ?? [] },
   };
-  await putRecords({ id, schema: 1, game: saved, images: imageMap }, { id, packed });
+  const db = await openDb();
+  try {
+    const record = await putFiles(id, parts, size, onProgress);
+    // The game's record goes in last, with the file index, so a game never points at files that aren't there.
+    await putRecords({ id, schema: 1, game: saved, images: imageMap }, [record]);
+  } catch (err) {
+    await deleteFiles(db, [id]).catch(() => {});
+    throw new Error(quotaMessage(err));
+  }
   navigator.storage?.persist?.().catch(() => {});
   await loadUserGames();
   return saved;
@@ -201,7 +301,7 @@ export async function updateUserGame(id: string, edits: GameEdits) {
   const rec = await getGameRecord(id);
   if (!rec) throw new Error("This game isn't saved in this browser any more.");
   rec.game = { ...rec.game, ...edits };
-  await putRecords(rec, null);
+  await putRecords(rec, []);
   await loadUserGames();
 }
 
@@ -218,7 +318,7 @@ export async function addUserScreenshot(id: string, dataUrl: string, caption: st
     shots = shots.slice(0, MAX_SCREENSHOTS);
   }
   rec.game = { ...rec.game, screenshots: shots };
-  await putRecords(rec, null);
+  await putRecords(rec, []);
   await loadUserGames();
 }
 
@@ -227,28 +327,14 @@ export async function removeUserScreenshot(id: string, shotId: string) {
   if (!rec) return;
   delete rec.images[shotId];
   rec.game = { ...rec.game, screenshots: rec.game.screenshots.filter((s) => s.id !== shotId) };
-  await putRecords(rec, null);
+  await putRecords(rec, []);
   await loadUserGames();
 }
 
 export async function deleteUserGames(ids: string[]) {
   const db = await openDb();
-  if (!db) {
-    for (const id of ids) {
-      memory.games.delete(id);
-      memory.files.delete(id);
-    }
-  } else {
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(["games", "files"], "readwrite");
-      for (const id of ids) {
-        tx.objectStore("games").delete(id);
-        tx.objectStore("files").delete(id);
-      }
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error ?? new Error("Storage error"));
-    });
-  }
+  if (!db) for (const id of ids) memory.games.delete(id);
+  await deleteFiles(db, ids);
   ids.forEach(forgetPackage);
   await loadUserGames();
 }

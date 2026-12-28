@@ -143,11 +143,23 @@ export async function draftFromFiles(picked: PickedFile[], onProgress?: (done: n
       if (file.size > MAX_GAME_BYTES) throw new Error(`That .zip is ${Math.round(file.size / 1e6)} MB. Games added to GameDeck can be up to ${Math.round(MAX_GAME_BYTES / 1e6)} MB.`);
       const bytes = new Uint8Array(await file.arrayBuffer());
       let unzipped: Record<string, Uint8Array>;
+      // The zip lists each file's size, so a .zip that would unpack past the limit is stopped before using the memory.
+      let declared = 0;
+      let declaredFiles = 0;
       try {
-        unzipped = unzipSync(bytes, { filter: (f) => !f.name.endsWith("/") });
+        unzipped = unzipSync(bytes, {
+          filter: (f) => {
+            if (f.name.endsWith("/")) return false;
+            declared += f.originalSize;
+            declaredFiles++;
+            return declared <= MAX_GAME_BYTES && declaredFiles <= MAX_GAME_FILES;
+          },
+        });
       } catch {
         throw new Error("This .zip couldn't be opened. It may be damaged or use a format browsers can't read (for example, encrypted zips).");
       }
+      if (declared > MAX_GAME_BYTES) throw new Error(`This .zip unpacks to ${Math.round(declared / 1e6)} MB. Games added to GameDeck can be up to ${Math.round(MAX_GAME_BYTES / 1e6)} MB.`);
+      if (declaredFiles > MAX_GAME_FILES) throw new Error(`This .zip has ${declaredFiles.toLocaleString()} files. Games added to GameDeck can have up to ${MAX_GAME_FILES.toLocaleString()}.`);
       const files: UserFile[] = [];
       let total = 0;
       for (const [name, data] of Object.entries(unzipped)) {

@@ -1,7 +1,7 @@
 import { ArrowLeft, Camera, Download, Gamepad2, Hand, Keyboard, Maximize, Minimize, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BY_SLUG, PLATFORM_LABEL, type Game } from "../data";
-import { bootDocument, unpackForGame, type Unpacked } from "../packages";
+import { bootDocument, forgetPackage, unpackForGame, type Unpacked } from "../packages";
 import { actions, readSave, useStore, writeSave } from "../store";
 import { bytes, clock, cn, Dialog, downloadFile, Link, navigate, Notice, useToast } from "../ui";
 import { addUserScreenshot } from "../usergames";
@@ -71,8 +71,8 @@ function Player({ game }: { game: Game }) {
   const volumeRef = useRef({ volume: settings.volume, muted: settings.muted });
   volumeRef.current = { volume: settings.volume, muted: settings.muted };
 
-  const send = useCallback((msg: Record<string, unknown>) => {
-    frame.current?.contentWindow?.postMessage({ source: "gamedeck-player", ...msg }, "*");
+  const send = useCallback((msg: Record<string, unknown>, transfer: Transferable[] = []) => {
+    frame.current?.contentWindow?.postMessage({ source: "gamedeck-player", ...msg }, "*", transfer);
   }, []);
 
   // Unpack once.
@@ -107,17 +107,39 @@ function Player({ game }: { game: Game }) {
           const p = pkg.current;
           if (!p || !entry) return;
           frameSlugs.set(e.source as object, game.slug);
-          send({
-            type: "load",
-            buffer: p.buffer,
-            files: p.files,
-            entry,
-            aliases: p.aliases,
-            aliasPrefixes: p.aliasPrefixes,
-            storage: readSave(game.slug),
-            volume: volumeRef.current.volume,
-            muted: volumeRef.current.muted,
-          });
+          const load = (q: Unpacked) => {
+            // Added games are handed to the frame rather than copied (they can be hundreds of MB);
+            // a restart reads them from this browser's storage again.
+            const handOver = !!game.userAdded;
+            send(
+              {
+                type: "load",
+                buffer: q.buffer,
+                files: q.files,
+                entry,
+                aliases: q.aliases,
+                aliasPrefixes: q.aliasPrefixes,
+                storage: readSave(game.slug),
+                volume: volumeRef.current.volume,
+                muted: volumeRef.current.muted,
+              },
+              handOver ? [q.buffer] : [],
+            );
+            if (handOver) forgetPackage(game.package!.id);
+          };
+          if (p.buffer.byteLength === 0 && p.files.length) {
+            unpackForGame(game.package!.id, retro)
+              .then((q) => {
+                pkg.current = q;
+                load(q);
+              })
+              .catch((err: Error) => {
+                setError(err.message);
+                setPhase("error");
+              });
+          } else {
+            load(p);
+          }
           break;
         }
         case "gamedeck:ready":
